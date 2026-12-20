@@ -123,11 +123,11 @@
   .pk-ex { border: 1.5px solid #15803d; border-radius: 8px; padding: 8px 14px; display: flex; gap: 20px; font-size: 15px; line-height: 1.75; break-inside: avoid; }
   .pk-ex > div { flex: 1; } .pk-ex b.t { color: #15803d; }
   .pk-ins { font-weight: bold; margin: 10px 0 0; font-size: 15px; }
-  .pk .rgrid > div { min-height: 150px; } .pk.few .rgrid > div { min-height: 240px; } .pk.more .rgrid > div { min-height: 180px; } .pk.mix .rgrid > div { min-height: 180px; }
+  .pk .rgrid > div { min-height: 150px; } .pk.few .rgrid > div { min-height: 240px; } .pk.more .rgrid > div { min-height: 180px; } .pk.mix .rgrid > div { min-height: 168px; } .pk.mix .rgrid .i { line-height: 1.35; }
   .pk .rgrid > div { display: flex; flex-direction: column; } .pk .rgrid .ansline { margin-top: auto; }
-  .pk .rgrid .i { font-size: 12px; color: var(--sub); clear: both; }
+  .pk .pk-l1 span { flex: 1 1 14%; min-width: 0; } .pk .pk-l1 span:last-child { flex: 1 1 100%; } .pk.p4 .rgrid > div:has(.pk-l1) .pf.big { max-width: 112px; } .pk .rgrid .i { font-size: 12px; color: var(--sub); clear: both; }
   .pf { float: right; width: 128px; margin: 0 0 4px 8px; } .pf svg, .pk-three svg { display: block; width: 100%; height: auto; max-width: none; } .pf.big { float: none; width: 100%; max-width: 300px; margin: 0 auto 4px; }
-  .pk-hd { break-after: avoid; } .pk.p6 .rgrid > div { min-height: 250px; } .pk.p6:not(.more) .pf.big { max-width: 272px; } .pk.more.p6 .rgrid > div { min-height: 300px; } .pk.p8 .rgrid > div { min-height: 190px; } .pk.more.p8 .rgrid > div { min-height: 225px; } .pk.p4 .rgrid > div { min-height: 365px; } .pk.p4 .pk-ex { font-size: 14px; line-height: 1.5; } .pk.more.p4 .rgrid > div { min-height: 455px; } .pk.p4 .pf.big { max-width: 128px; margin-top: 8px; } .pk.p4 .rgrid { font-size: 13px; line-height: 1.42; } .pf svg, .pk-three svg { overflow: visible; }
+  .pk-hd { break-after: avoid; } .pk.p6 .rgrid > div { min-height: 250px; } .pk.p6:not(.more) .pf.big { max-width: 272px; } .pk.more.p6 .rgrid > div { min-height: 300px; } .pk.p8 .rgrid > div { min-height: 182px; } .pk.more.p8 .rgrid > div { min-height: 215px; } .pk.p4 .rgrid > div { min-height: 365px; } .pk.p4 .pk-ex { font-size: 14px; line-height: 1.5; } .pk.more.p4 .rgrid > div { min-height: 455px; } .pk.p4 .pf.big { max-width: 128px; margin-top: 8px; } .pk.p4 .rgrid { font-size: 13px; line-height: 1.42; } .pf svg, .pk-three svg { overflow: visible; }
   .pk-bl { display: flex; flex-wrap: wrap; gap: 8px 12px; } .pk-bl span { flex: 1 1 28%; display: flex; align-items: flex-end; gap: 4px; } .pk-bl i { flex: 1; border-bottom: 1px solid var(--ink); height: 20px; }
   .pk-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 14px; } .pk-three > div { break-inside: avoid; }
   .pk-info { background: #fff7e6; border: 1.5px solid #f0b34a; border-radius: 8px; padding: 6px 12px; margin-top: 8px; font-size: 14px; line-height: 1.6; } .pk-info b { font-size: 16px; }
@@ -2189,11 +2189,11 @@ const PK_LT = ['ABCDO', 'PQRSO', 'EFGHO', 'JKLNO', 'TUVWO', 'DEFGO', 'BCDEO', 'G
 const PK_SSS = '3組の辺', PK_SAS = '2組の辺とその間の角', PK_ASA = '1組の辺とその両端の角', PK_RHA = '斜辺と1つの鋭角', PK_RHS = '斜辺と他の1辺';
 /** 証明の穴うめ。s の a〜e、m を文字に置きかえる。{…} が穴 */
 function pkProof(r, list) {
-  const t = ruiPick(r, list), L = ruiPick(r, PK_LT), mp = { a: L[0], b: L[1], c: L[2], d: L[3], e: t.ft ? String.fromCharCode(L.charCodeAt(3) + 1) : L[4], m: 'M', h: /H/.test(L.slice(0, 3)) ? 'M' : 'H', p: L[0] === 'P' ? 'H' : 'P' };
+  const t = ruiPick(r, list), L = ruiPick(r, PK_LT), mp = { a: L[0], b: L[1], c: L[2], d: L[3], e: t.ft ? String.fromCharCode(L.charCodeAt(3) + 1) : L[4], m: 'M', h: /H/.test(L.slice(0, 3)) ? 'M' : 'H', p: L[0] === 'P' ? 'H' : 'P', q: L[0] === 'P' ? 'I' : 'Q' };
   const sub = s => s.replace(/<([a-z]+)>/g, (x, w) => w.split('').map(c => mp[c]).join('')), an = [];
   const text = sub(t.s).replace(/\{([^}]+)\}/g, (x, w) => { an.push(w); return '（　' + 'アイウエオカ'[an.length - 1] + '　）'; }), P = {};
   Object.keys(t.P).forEach(k => { P[mp[k]] = t.P[k]; }); const at = {}; Object.keys(t.at || {}).forEach(k => { at[mp[k]] = t.at[k]; });
-  return { text: text, ans: an.map((w, i) => 'アイウエオカ'[i] + '：' + w).join('　'), blanks: an.length, miss: t.miss, fig: pkFig(P, t.g.map(([x, y, z]) => [mp[x], mp[y], z]), { at: at, w: 170, h: 125, post: t.post }) };
+  return { text: text, ans: an.map((w, i) => 'アイウエオカ'[i] + '：' + w).join('　'), blanks: an.length, miss: t.miss, fig: pkFig(P, t.g.map(([x, y, z]) => [mp[x], mp[y], z]), { at: at, w: 170, h: 125, post: t.post }), q: t.q && sub('<' + t.q + '>'), pts: P };
 }
 const pkRt = (x, y, a, b) => '<path d="M' + pkf(x + a[0] * 7) + ' ' + pkf(y + a[1] * 7) + 'l' + pkf(b[0] * 7) + ' ' + pkf(b[1] * 7) + 'L' + pkf(x + b[0] * 7) + ' ' + pkf(y + b[1] * 7) + '" fill="none" stroke="#111" stroke-width="1"/>';
 const PK_PF = [
@@ -2483,6 +2483,197 @@ const PACK_STEPS = {
 const PACK_G = { 'おうぎ形': [pkCircle, pkArcL, pkSecA], '多角形の角': [null, pkPoly, pkReg] };
 function packSteps(unit) { const a = STEPS[unit] || PACK_STEPS[unit]; return !a || !PACK_G[unit] ? a : a.map((s, i) => PACK_G[unit][i] ? Object.assign({}, s, { g: PACK_G[unit][i] }) : s); }
 // ▲80分プリントだけで使う単元
+// ▼80分プリントだけで使う単元（その2）：中1 立体、中2 平行四辺形になる条件・確率
+const PK_KN = { 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', 11: '十一', 12: '十二', 15: '十五', 20: '二十' };
+function pkSolidN(r) {
+  const n = +ruiPick(r, Object.keys(PK_KN)), c = ri(r, 0, 1), t = ri(r, 0, 2), f = c ? [n + 1, 2 * n, n + 1] : [n + 2, 3 * n, 2 * n], w = ['面', '辺', '頂点'][t], nm = c ? '角錐' : '角柱', rev = ri(r, 0, 2) === 0;
+  const tip = c ? ['底面1つと側面 ' + n + '：' + n + '＋1', '底面の辺 ' + n + 'と、頂点に集まる辺 ' + n + '：' + n + '×2', '底面の頂点 ' + n + 'と、てっぺん1つ：' + n + '＋1'][t] : ['底面2つと側面 ' + n + '：' + n + '＋2', '上の辺・下の辺・縦の辺が ' + n + 'ずつ：' + n + '×3', '上と下に ' + n + 'ずつ：' + n + '×2'][t];
+  return rev ? { text: w + 'の数が ' + f[t] + ' の' + nm + 'は、何' + nm, ans: PK_KN[n] + nm, miss: '底面の辺の数ではなく、' + w + 'の数を答えてしまう → ' + tip + '＝' + f[t] } : { text: PK_KN[n] + nm + 'の' + w + 'の数', ans: String(f[t]), miss: '底面だけを数えてしまう → ' + tip };
+}
+// ---- 直方体の辺と面 ----
+const PK_BX = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], PK_BE = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]], PK_BF = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+function pkBoxFig(L) {
+  const p = PK_BX.map(v => [22 + v[0] * 92 + v[1] * 36, 42 - v[1] * 26 + v[2] * 58]), P = {}; p.forEach((q, i) => { P[L[i]] = q; });
+  return pkFig(P, PK_BE.map(([a, b]) => [L[a], L[b], a === 3 && b === 7 || a === 6 && b === 7 || a === 7 ? 'd' : '']), { w: 170, h: 118, at: { [L[0]]: [-9, -1], [L[1]]: [-5, -8], [L[2]]: [9, -4], [L[3]]: [-6, -7], [L[4]]: [-9, 5], [L[5]]: [2, 10], [L[6]]: [10, 2], [L[7]]: [8, -7] } });
+}
+const pkDir = e => PK_BX[e[0]].findIndex((v, k) => v !== PK_BX[e[1]][k]);
+function pkBoxRel(r) {
+  const L = ruiPick(r, ['ABCDEFGH', 'PQRSTUVW', 'JKLMNOPQ']), e = ruiPick(r, PK_BE), nm = x => [...x].map(i => L[i]).join(''), t = ri(r, 0, 4), fg = pkBoxFig(L);
+  if (t === 4) { const l = PK_BE.filter(x => pkDir(x) !== pkDir(e) && !x.some(i => e.includes(i))), par = ri(r, 0, 1), q = par ? PK_BE.filter(x => x !== e && pkDir(x) === pkDir(e)) : l; return { text: '辺 ' + nm(e) + ' と' + (par ? '平行な辺' : 'ねじれの位置にある辺') + 'をすべて', ans: q.map(x => '辺' + nm(x)).join('、'), miss: par ? '見えない辺（点線）をわすれる → 平行な辺は3本' : '平行な辺や交わる辺も入れてしまう → 12本から、その辺・平行3本・交わる4本をのぞくと4本', fig: fg }; }
+  if (t === 3) { const f = ruiPick(r, PK_BF), on = e.filter(i => f.includes(i)).length; return { text: '辺 ' + nm(e) + ' と面 ' + nm(f) + ' の位置関係', ans: on === 2 ? '辺は面の上にある' : on === 1 ? '垂直' : '平行', miss: '辺が面にふれているかを見ない → 1点でまっすぐ立っていれば垂直、ふれていなければ平行', fig: fg }; }
+  const x = ruiPick(r, PK_BE); if (x === e) return null; const par = pkDir(x) === pkDir(e), hit = x.some(i => e.includes(i));
+  return { text: '辺 ' + nm(e) + ' と辺 ' + nm(x) + ' の位置関係', ans: par ? '平行' : hit ? '交わる' : 'ねじれの位置', miss: '図で重なって見える辺を「交わる」としてしまう → 同じ頂点があれば交わる、向きが同じなら平行、どちらでもなければねじれの位置', fig: fg };
+}
+// ---- 投影図・回転体 ----
+function pkProj(r) {
+  const k = ri(r, 0, 8), w = ri(r, 25, 38), h = ri(r, 38, 58), cx = 80, b = 66, g = '<line x1="14" y1="73" x2="150" y2="73" stroke="#888" stroke-width=".8"/>', L = (a, c, d, e) => '<line x1="' + pkf(a) + '" y1="' + pkf(c) + '" x2="' + pkf(d) + '" y2="' + pkf(e) + '" stroke="#111" stroke-width="1.3"/>', pl = p => '<polygon points="' + p.map(q => q.map(pkf).join(',')).join(' ') + '" fill="none" stroke="#111" stroke-width="1.3"/>';
+  const tri = pl([[cx, b - h], [cx - w, b], [cx + w, b]]), rec = pl([[cx - w, b - h], [cx + w, b - h], [cx + w, b], [cx - w, b]]), ci = y => '<circle cx="' + cx + '" cy="' + pkf(y) + '" r="' + w + '" fill="none" stroke="#111" stroke-width="1.3"/>', y0 = 81, d = ri(r, 30, 50);
+  const t3 = [[cx - w, y0], [cx + w, y0], [cx, y0 + w * 1.6]], gy = y0 + w * .53, hx = [0, 1, 2, 3, 4, 5].map(i => [cx + w * Math.cos(i * Math.PI / 3), y0 + w * .87 + w * Math.sin(i * Math.PI / 3)]), sq = [[cx - w, y0], [cx + w, y0], [cx + w, y0 + 2 * w], [cx - w, y0 + 2 * w]], dq = [[cx - w, y0], [cx + w, y0], [cx + w, y0 + d], [cx - w, y0 + d]];
+  const S = [['円柱', rec, ci(y0 + w)], ['円錐', tri, ci(y0 + w) + '<circle cx="' + cx + '" cy="' + pkf(y0 + w) + '" r="1.6"/>'], ['球', ci(b - w), ci(y0 + w)], ['三角柱', rec + L(cx, b - h, cx, b), pl(t3)], ['三角錐', tri + L(cx, b - h, cx, b), pl(t3) + t3.map(p => L(cx, gy, p[0], p[1])).join('')], ['四角柱', rec, pl(dq)], ['四角錐', tri, pl(sq) + L(cx - w, y0, cx + w, y0 + 2 * w) + L(cx + w, y0, cx - w, y0 + 2 * w)],
+    ['六角柱', rec + L(cx - w / 2, b - h, cx - w / 2, b) + L(cx + w / 2, b - h, cx + w / 2, b), pl(hx)], ['六角錐', tri + L(cx, b - h, cx - w / 2, b) + L(cx, b - h, cx + w / 2, b), pl(hx) + hx.slice(0, 3).map((p, i) => L(p[0], p[1], hx[i + 3][0], hx[i + 3][1])).join('')]][k];
+  return { text: '投影図が表す立体', key: 'PJ' + k + '-' + w + '-' + h + (k === 5 ? '-' + d : ''), ans: S[0], miss: '立面図だけで決めてしまう → 立面図（上）で柱か錐か、平面図（下）で底面の形を見る', fig: '<svg viewBox="-14 0 194 162">' + S[1] + g + S[2] + '<text x="-12" y="14" font-size="14">立面図</text><text x="-12" y="156" font-size="14">平面図</text></svg>' };
+}
+function pkSpinFig(r) {
+  const k = ri(r, 0, 2), w = ri(r, 34, 70), h = k === 2 ? 2 * Math.min(w, 46) : ri(r, 45, 92), x = 45, y = 14 + (94 - h) / 2, up = ri(r, 0, 1), st = '" fill="#e9eef5" stroke="#111" stroke-width="1.3"/>';
+  const s = k === 0 ? '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + st : k === 1 ? '<polygon points="' + x + ',' + y + ' ' + x + ',' + (y + h) + ' ' + (x + w) + ',' + (up ? y : y + h) + st : '<path d="M' + x + ' ' + y + 'A' + h / 2 + ' ' + h / 2 + ' 0 0 1 ' + x + ' ' + (y + h) + 'Z' + st;
+  return { text: '色のついた図形を、直線 ℓ を軸として1回転させてできる立体', key: 'SP' + [k, w, h, up].join('-'), ans: ['円柱', '円錐', '球'][k], miss: '三角形を回すと「三角錐」と考えてしまう → 回すと、底面はかならず円になる', fig: '<svg viewBox="0 0 150 122">' + s + '<line x1="' + x + '" y1="4" x2="' + x + '" y2="119" stroke="#1d4f9c" stroke-width="1.6"/><text x="' + (x - 13) + '" y="16" font-size="13" fill="#1d4f9c">ℓ</text></svg>' };
+}
+// ---- 表面積 ----
+function pkSfP(r) {
+  const t = ri(r, 0, 3), a = ri(r, 2, 10), b = ri(r, 2, 10), c = ri(r, 2, 12);
+  if (t === 0) { if (a > b) return null; return { text: '縦 ' + a + 'cm、横 ' + b + 'cm、高さ ' + c + 'cm の直方体の表面積', ans: 2 * (a * b + b * c + a * c) + ' cm²', miss: '3つの面だけで終わってしまう → 同じ面が2つずつあるので2倍' }; }
+  if (t === 1) return { text: '1辺 ' + a + 'cm の立方体の表面積', ans: 6 * a * a + ' cm²', miss: '体積を求めてしまう → 面1つは ' + a * a + 'cm²。面は6つ' };
+  if (t === 2) return { text: '1辺 ' + a + 'cm の正方形を底面とする、高さ ' + c + 'cm の正四角柱の側面積', ans: 4 * a * c + ' cm²', miss: '底面もたしてしまう → 側面積は、横の面4つだけ' };
+  const T = ruiPick(r, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17]]); return { text: '底面が、3辺 ' + T[0] + 'cm、' + T[1] + 'cm、' + T[2] + 'cm の直角三角形で、高さ ' + c + 'cm の三角柱の表面積', ans: T[0] * T[1] + (T[0] + T[1] + T[2]) * c + ' cm²', miss: '底面を1つしか数えない → 底面2つで ' + T[0] * T[1] + '、側面は ' + c + '×(' + T.join('＋') + ')' };
+}
+function pkSfC(r) {
+  const a = ri(r, 1, 10), h = ri(r, 2, 14), t = ri(r, 0, 3), d = ri(r, 0, 2) === 0, A = d ? '直径 ' + 2 * a : '半径 ' + a, m = d ? '直径のまま計算してしまう → 半径は ' + a + 'cm。' : '';
+  if (t === 0) return { text: '底面の' + A + 'cm、高さ ' + h + 'cm の円柱の展開図で、側面の長方形の横（底面の円周と重なる辺）の長さ', ans: pkPi(2 * a) + ' cm', miss: m + '直径の長さを答えてしまう → 横の長さは、底面の円周と同じ' };
+  if (t === 1) return { text: '底面の' + A + 'cm、高さ ' + h + 'cm の円柱の側面積', ans: pkPi(2 * a * h) + ' cm²', miss: m + '底面積をかけてしまう → 高さ×円周＝' + h + '×' + pkPi(2 * a) };
+  return { text: '底面の' + A + 'cm、高さ ' + h + 'cm の円柱の表面積', ans: pkPi(2 * a * a + 2 * a * h) + ' cm²', miss: m + '底面を1つしか数えない → 底面2つ ' + pkPi(2 * a * a) + ' と側面 ' + pkPi(2 * a * h) };
+}
+function pkSfQ(r) {
+  const a = ri(r, 2, 14), s = ri(r, 2, 16), t = ri(r, 0, 2); if (2 * s <= a) return null; const h = '底面が1辺 ' + a + 'cm の正方形で、側面の二等辺三角形の高さが ' + s + 'cm の正四角錐の';
+  return t ? { text: h + '表面積', ans: a * a + 2 * a * s + ' cm²', miss: '三角形の ÷2 をわすれる → 底面 ' + a * a + '、側面は ' + a + '×' + s + '÷2 が4つで ' + 2 * a * s } : { text: h + '側面積', ans: 2 * a * s + ' cm²', miss: '三角形1つで終わってしまう → ' + a + '×' + s + '÷2 が4つ' };
+}
+function pkSfN(r) {
+  const a = ri(r, 1, 10), l = ri(r, 3, 18), t = ri(r, 0, 2), h = '底面の半径 ' + a + 'cm、母線 ' + l + 'cm の円錐の'; if (a >= l) return null;
+  if (t === 0) return pkConeA(r);
+  return t === 1 ? { text: h + '側面積', ans: pkPi(a * l) + ' cm²', miss: '円の面積の式を使ってしまう → 側面積＝π×半径×母線＝π×' + a + '×' + l } : { text: h + '表面積', ans: pkPi(a * a + a * l) + ' cm²', miss: '底面をたしわすれる → 底面 ' + pkPi(a * a) + ' と側面 ' + pkPi(a * l) };
+}
+// ---- 体積 ----
+function pkVolN(r) {
+  const a = ri(r, 1, 9), b = ri(r, 2, 9), h = ri(r, 2, 15), t = ri(r, 0, 3), m = '÷3 をわすれる → 錐の体積は、柱の 1/3';
+  if (t === 0) { const S = ri(r, 4, 40); if (S * h % 3) return null; return { text: '底面積 ' + S + 'cm²、高さ ' + h + 'cm の' + ruiPick(r, ['三角錐', '四角錐', '五角錐']) + 'の体積', ans: S * h / 3 + ' cm³', miss: m }; }
+  if (t === 1) { if (a * a * h % 3) return null; return { text: '1辺 ' + a + 'cm の正方形を底面とする、高さ ' + h + 'cm の正四角錐の体積', ans: a * a * h / 3 + ' cm³', miss: m }; }
+  if (t === 2) { if (a * b * h % 6) return null; return { text: '底面が、直角をはさむ2辺 ' + a + 'cm、' + b + 'cm の直角三角形で、高さ ' + h + 'cm の三角錐の体積', ans: a * b * h / 6 + ' cm³', miss: '底面の三角形の ÷2 をわすれる → 底面積は ' + a + '×' + b + '÷2、そのあと高さをかけて ÷3' }; }
+  if (a * a * h % 3) return null; return { text: '底面の半径 ' + a + 'cm、高さ ' + h + 'cm の円錐の体積', ans: pkPi(a * a * h / 3) + ' cm³', miss: m };
+}
+function pkBall1(r) {
+  if (ri(r, 0, 2)) return pkBall(r); const a = ri(r, 1, 12), t = ri(r, 0, 1), v = pkFr(2 * a ** 3, 3);
+  return t ? { text: '半径 ' + a + 'cm の半球（球を半分に切った立体）の体積', ans: v + (v.includes('/') ? ' π' : 'π') + ' cm³', miss: '球の体積のまま答えてしまう → 球の体積の半分' } : { text: '半径 ' + a + 'cm の半球（球を半分に切った立体）の表面積', ans: pkPi(3 * a * a) + ' cm²', miss: '切り口の円をわすれる → 球の表面積の半分 ' + pkPi(2 * a * a) + ' に、切り口の円 ' + pkPi(a * a) + ' をたす' };
+}
+// ---- 中2 平行四辺形になる条件 ----
+const PK_QL = ['ABCDO', 'EFGHO', 'PQRSO', 'JKLMO', 'TUVWO'];
+function pkParaC(r) {
+  const L = ruiPick(r, PK_QL), s = ri(r, 0, 3), v = i => L[(i + s) % 4], O = L[4], a = ri(r, 3, 12), b = ri(r, 3, 12), A = ri(r, 8, 28) * 5, t = ri(r, 0, 10), sd = (i, j) => v(i) + v(j), oe = i => O + v(i), an = i => '∠' + v(i); if (a === b || A === 90) return null;
+  const Q = [[sd(0, 1) + '∥' + sd(3, 2) + '、' + sd(0, 3) + '∥' + sd(1, 2), 'ア'], [sd(0, 1) + '＝' + a + 'cm、' + sd(1, 2) + '＝' + b + 'cm、' + sd(2, 3) + '＝' + a + 'cm、' + sd(3, 0) + '＝' + b + 'cm', 'イ'], [an(0) + '＝' + A + '°、' + an(1) + '＝' + (180 - A) + '°、' + an(2) + '＝' + A + '°', 'ウ'], [oe(0) + '＝' + a + 'cm、' + oe(1) + '＝' + b + 'cm、' + oe(2) + '＝' + a + 'cm、' + oe(3) + '＝' + b + 'cm', 'エ'], [sd(0, 3) + '∥' + sd(1, 2) + '、' + sd(0, 3) + '＝' + a + 'cm、' + sd(1, 2) + '＝' + a + 'cm', 'オ'], [sd(0, 3) + '∥' + sd(1, 2) + '、' + sd(0, 3) + '＝' + sd(1, 2), 'オ'],
+    [sd(0, 3) + '∥' + sd(1, 2) + '、' + sd(0, 1) + '＝' + a + 'cm、' + sd(3, 2) + '＝' + a + 'cm', '×'], [sd(0, 1) + '＝' + a + 'cm、' + sd(1, 2) + '＝' + a + 'cm、' + sd(2, 3) + '＝' + b + 'cm、' + sd(3, 0) + '＝' + b + 'cm', '×'], [an(0) + '＝' + A + '°、' + an(1) + '＝' + A + '°、' + an(2) + '＝' + (180 - A) + '°', '×'], [oe(0) + '＝' + a + 'cm、' + oe(1) + '＝' + a + 'cm、' + oe(2) + '＝' + b + 'cm、' + oe(3) + '＝' + b + 'cm', '×'], [oe(0) + '＝' + oe(2) + '、' + oe(1) + '＝' + oe(3), 'エ']][t];
+  const M = { 'ア': '1つの式だけ見て決めてしまう → 平行な組が2組あるかを見る', 'イ': '等しい辺が「向かい合う辺」かを見ない → 図に長さを書きこむ', 'ウ': '残りの角を求めない → 360° からひくと、向かい合う角が2組とも等しい', 'エ': '対角線全体の長さとまちがえる → O から両はしまでが等しいので、O は中点', 'オ': '平行な辺と、長さの等しい辺がちがう組でもよいと考えてしまう → 同じ1組の辺かを見る', '×': '等しい所が2つあれば平行四辺形と考えてしまう → 台形やたこの形にならないか、図をかいて確かめる' };
+  return { text: '四角形 ' + L.slice(0, 4) + '：' + Q[0], ans: Q[1], miss: M[Q[1]] };
+}
+function pkParaS(r) {
+  const L = ruiPick(r, PK_QL), s = ri(r, 0, 3), v = i => L[(i + s) % 4], O = L[4], n = ri(r, 3, 12), A = ri(r, 10, 26) * 5, ac = [v(0) + v(2), v(1) + v(3)], t = ri(r, 0, 12), sd = (i, j) => v(i) + v(j), RT = '∠' + v(0) + '＝90°', RH = sd(0, 1) + '＝' + sd(1, 2), DG = ac[0] + '＝' + ac[1], PP = ac[0] + '⊥' + ac[1]; if (A === 90) return null;
+  const Q = [[RT, 0], [RH, 1], [DG, 0], [PP, 1], ['∠' + v(0) + '＝∠' + v(1), 0], [O + v(0) + '＝' + O + v(1), 0], ['∠' + v(0) + O + v(1) + '＝90°', 1], [RT + '、' + RH, 2], [DG + '、' + PP, 2], [sd(0, 1) + '＝' + n + 'cm、' + sd(1, 2) + '＝' + n + 'cm', 1], [ac[0] + '＝' + 2 * n + 'cm、' + ac[1] + '＝' + 2 * n + 'cm', 0], [sd(0, 1) + '＝' + sd(3, 2), 3], ['∠' + v(0) + '＝∠' + v(2), 3]][t];
+  return { text: '平行四辺形 ' + L.slice(0, 4) + ' で、' + Q[0], ans: ['長方形', 'ひし形', '正方形', '平行四辺形のまま'][Q[1]], miss: ['対角線の長さが等しいと、ひし形と考えてしまう → 対角線が「等しい」のは長方形、「垂直」なのはひし形', '対角線が垂直だと、長方形と考えてしまう → 対角線が「垂直」なのはひし形', '条件を1つしか使わない → 長方形とひし形の両方にあてはまるので、正方形', '新しい条件だと考えてしまう → 平行四辺形なら、いつも成り立つこと'][Q[1]] };
+}
+function pkParaA(r) {
+  const L = ruiPick(r, ['ABCDO', 'EFGHO', 'TUVWO']), [a, b, c, d] = L, S = ri(r, 3, 30) * 4, t = ri(r, 0, 6), P = { [a]: [42, 22], [b]: [16, 96], [c]: [126, 96], [d]: [152, 22] }, out = [[a, b], [b, c], [c, d], [d, a]], nm = a + b + c + d, F = (seg, pts, o) => pkFig(Object.assign({}, P, pts), out.concat(seg), Object.assign({ w: 168, h: 118 }, o)), h = '平行四辺形 ' + nm + ' の面積が ' + S + 'cm² のとき、';
+  if (t === 0) return { text: h + '△' + a + b + c + ' の面積', ans: S / 2 + ' cm²', miss: '三角形も同じ面積と考えてしまう → 対角線で、ちょうど半分に分かれる', fig: F([[a, c]]) };
+  if (t === 1) return { text: h + '対角線の交点を O として、△O' + a + b + ' の面積', ans: S / 4 + ' cm²', miss: '半分にするのを1回で止めてしまう → 2本の対角線で、面積の等しい4つの三角形に分かれる', fig: F([[a, c], [b, d]], { O: [84, 59] }, { at: { O: [0, -10] } }) };
+  if (t === 2) { const x = ri(r, 50, 100); return { text: h + '辺 ' + b + c + ' 上の点 P について、△P' + a + d + ' の面積', key: 'PA2' + L + S, ans: S / 2 + ' cm²', miss: 'P の場所で変わると考えてしまう → 底辺 ' + a + d + ' も高さも、平行四辺形と同じ。三角形なので半分', fig: F([['P', a], ['P', d]], { P: [x, 96] }, { at: { P: [0, 12] } }) }; }
+  if (t === 3) return { text: h + '辺 ' + b + c + ' の中点を M として、△' + a + b + 'M の面積', ans: S / 4 + ' cm²', miss: '平行四辺形の半分で止めてしまう → △' + a + b + c + ' が半分、その半分が △' + a + b + 'M', fig: F([[a, 'M']], { M: [71, 96] }, { at: { M: [0, 12] } }) };
+  if (t === 4) { const k = ri(r, 3, 6); if (S % (2 * k)) return null; return { text: h + '辺 ' + b + c + ' 上に、' + b + 'P：P' + c + ' が 1：' + (k - 1) + ' の点 P をとる。△' + a + b + 'P の面積', ans: S / 2 / k + ' cm²', miss: '1：' + (k - 1) + ' なのに ' + (k - 1) + ' でわってしまう → △' + a + b + c + '＝' + S / 2 + ' の 1/' + k, fig: F([[a, 'P'], [a, c]], { P: [16 + 110 / k, 96] }, { at: { P: [0, 12] } }) }; }
+  const p = { [a]: [52, 22], [b]: [16, 96], [c]: [150, 96], [d]: [112, 22] }, u = ri(r, 10, 60), w = ri(r, 4, 40), G = (seg, pts, o) => pkFig(Object.assign({}, p, pts), out.concat(seg), Object.assign({ w: 168, h: 118 }, o)); if (u <= w) return null;
+  if (t === 5) return { text: a + d + '∥' + b + c + ' の台形 ' + nm + ' で、△' + a + b + c + ' の面積が ' + u + 'cm² のとき、△' + d + b + c + ' の面積', ans: u + ' cm²', miss: '形がちがうから面積もちがうと考えてしまう → 底辺 ' + b + c + ' が共通で、' + a + d + '∥' + b + c + ' だから高さも同じ', fig: G([[a, c], [b, d]]) };
+  return { text: a + d + '∥' + b + c + ' の台形 ' + nm + ' で、対角線の交点を O とする。△' + a + b + c + '＝' + u + 'cm²、△O' + b + c + '＝' + w + 'cm² のとき、△O' + c + d + ' の面積', ans: u - w + ' cm²', miss: '求められないと考えてしまう → △' + d + b + c + ' も ' + u + 'cm²。そこから △O' + b + c + ' をひく', fig: G([[a, c], [b, d]], { O: [81.2, 52.9] }, { at: { O: [0, -9] } }) };
+}
+const PK_PB = { a: [40, 20], b: [16, 100], c: [126, 100], d: [150, 20] }, PK_PG = [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'a']], PK_P5 = '1組の対辺が平行で、その長さが等しい', PK_P4 = '対角線がそれぞれの中点で交わる';
+const PK_PFP = [
+  { q: 'pbqd', s: '【仮定】平行四辺形 <abcd> の辺 <ad>、<bc> 上に、<ap>＝<cq> となる点 <p>、<q> をとる\n【証明】<ad>∥<bc> だから <pd>∥{<bq>}…①\n平行四辺形の {対辺} は等しいから <ad>＝{<bc>}…②\n仮定より <ap>＝{<cq>}…③\n②③より <pd>＝<bq>…④\n①④より、{' + PK_P5 + '} から、四角形 <pbqd> は平行四辺形', P: Object.assign({}, PK_PB, { p: [78, 20], q: [88, 100] }), at: { p: [0, -10], q: [0, 12] }, g: PK_PG.concat([['p', 'b'], ['d', 'q']]), miss: '図で平行に見えるから、と書いてしまう → 平行四辺形 のどの性質を使ったかを書く' },
+  { q: 'apcq', s: '【仮定】平行四辺形 <abcd> の対角線の交点を <e> とし、対角線 <bd> 上に <bp>＝<dq> となる点 <p>、<q> をとる\n【証明】平行四辺形の対角線はそれぞれの {中点} で交わるから\n<ea>＝{<ec>}…①　<eb>＝{<ed>}…②\n仮定より <bp>＝{<dq>}…③\n②③より <ep>＝{<eq>}…④\n①④より、{' + PK_P4 + '} から、四角形 <apcq> は平行四辺形', P: Object.assign({}, PK_PB, { e: [83, 60], p: [49.5, 80], q: [116.5, 40] }), at: { e: [0, -11], p: [-3, 13], q: [4, -11] }, g: PK_PG.concat([['a', 'c'], ['b', 'd'], ['a', 'p'], ['p', 'c'], ['c', 'q'], ['q', 'a']]), miss: '②と③から④を出す理由がぬける → 同じ長さから、同じ長さをひいている' },
+  { q: 'apcq', s: '【仮定】平行四辺形 <abcd> の辺 <ab>、<dc> の中点を、それぞれ <p>、<q> とする\n【証明】<ab>∥<dc> だから <ap>∥{<qc>}…①\n平行四辺形の {対辺} は等しいから <ab>＝{<dc>}…②\n<p>、<q> は {中点} だから、<ap> は <ab> の半分、<qc> は <dc> の半分…③\n②③より <ap>＝{<qc>}…④\n①④より、{' + PK_P5 + '} から、四角形 <apcq> は平行四辺形', P: Object.assign({}, PK_PB, { p: [28, 60], q: [138, 60] }), at: { p: [-11, 0], q: [11, 0] }, g: PK_PG.concat([['p', 'c'], ['a', 'q']]), miss: '「半分」の理由を書かない → 中点だから半分、と書く' },
+  { q: 'pbqd', s: '【仮定】平行四辺形 <abcd> の対角線の交点を <e> とし、<ea>、<ec> の中点を、それぞれ <p>、<q> とする\n【証明】平行四辺形の対角線はそれぞれの {中点} で交わるから\n<ea>＝{<ec>}…①　<eb>＝{<ed>}…②\n<p>、<q> は <ea>、<ec> の中点だから、①より <ep>＝{<eq>}…③\n②③より、{' + PK_P4 + '} から、四角形 <pbqd> は平行四辺形', P: Object.assign({}, PK_PB, { e: [83, 60], p: [61.5, 40], q: [104.5, 80] }), at: { e: [0, -11], p: [-4, 12], q: [5, -11] }, g: PK_PG.concat([['a', 'c'], ['b', 'd'], ['p', 'b'], ['b', 'q'], ['q', 'd'], ['d', 'p']]), miss: '辺の長さで示そうとしてしまう → 交点から等しい長さが2組見えるときは、対角線の条件を使う' }
+];
+const pkPfP = r => pkProof(r, PK_PFP);
+// ---- 中2 場合の数・確率 ----
+const PK_AL = 'ABCDEF', pkNames = n => [...PK_AL.slice(0, n)].join('、') + ' の' + n + '人';
+function pkCount(r) {
+  const t = ri(r, 0, 7), n = ri(r, 3, 6), k = ri(r, 2, 8), m = ri(r, 2, 8);
+  if (t === 0) { if (n > 5) return null; const f = [1, 1, 2, 6, 24, 120][n]; return { text: pkNames(n) + 'が1列に並ぶ並び方', ans: f + '通り', miss: '人数の2乗をしてしまう → 先頭は ' + n + '通り、次は ' + (n - 1) + '通り、…とかけていく' }; }
+  if (t === 1) return { text: pkNames(n) + 'から、委員長と副委員長を1人ずつ選ぶ選び方', ans: n * (n - 1) + '通り', miss: '2でわってしまう → 役がちがうので、A が委員長のときと B が委員長のときは別：' + n + '×' + (n - 1) };
+  if (t === 2) return { text: pkNames(n) + 'から、' + ruiPick(r, ['2人の当番', '2人の代表', '2人の選手']) + 'を選ぶ選び方', ans: n * (n - 1) / 2 + '通り', miss: 'A と B、B と A を別に数えてしまう → ' + n + '×' + (n - 1) + '÷2' };
+  if (t === 3) { const z = ri(r, 4, 9); return { text: '1〜' + z + ' の' + z + '枚のカードから2枚を並べてできる、2けたの整数の個数', ans: z * (z - 1) + '個', miss: '11 や 22 も数えてしまう → 同じカードは1枚だけ：' + z + '×' + (z - 1) }; }
+  if (t === 4) { const w = ruiPick(r, [['パン', '飲み物'], ['シャツ', 'ズボン'], ['ごはん', 'おかず'], ['ケーキ', '紅茶']]); return { text: k + '種類の' + w[0] + 'と ' + m + '種類の' + w[1] + 'から、それぞれ1つずつ選ぶ選び方', ans: k * m + '通り', miss: 'たしてしまう → ' + w[0] + '1つに対して ' + m + '通りずつある：' + k + '×' + m }; }
+  if (t === 5) { const c = ri(r, 2, 5); return { text: '1枚の硬貨を ' + c + '回投げるときの、表と裏の出方', ans: 2 ** c + '通り', miss: '2×' + c + ' としてしまう → 1回ごとに2倍になる：2を' + c + '回かける' }; }
+  if (t === 6) { const c = ri(r, 1, 2); return { text: (c === 1 ? '1枚' : '2枚') + 'の硬貨と、1個のさいころを同時に投げるときの出方', ans: 6 * 2 ** c + '通り', miss: 'たしてしまう → 硬貨の ' + 2 ** c + '通りそれぞれに、さいころの6通りがある' }; }
+  const z = ri(r, 4, 9); return { text: z + 'チームが、どのチームとも1回ずつ試合をするときの、全部の試合の数', ans: z * (z - 1) / 2 + '試合', miss: 'A 対 B と B 対 A を別に数えてしまう → ' + z + '×' + (z - 1) + '÷2' };
+}
+function pkProb1(r) {
+  const t = ri(r, 0, 3);
+  if (t === 0) { const a = ri(r, 1, 8), b = ri(r, 1, 8), c = ri(r, 1, 8), k = ri(r, 0, 2), N = a + b + c, v = [a, b, c][k]; return { text: '赤玉 ' + a + '個、白玉 ' + b + '個、青玉 ' + c + '個の中から1個取り出すとき、' + ['赤玉', '白玉', '青玉'][k] + 'である確率', ans: pkFr(v, N), miss: '残りの玉の数でわってしまう → 全部の数 ' + N + '個でわる' }; }
+  if (t === 1) { const M = ruiPick(r, [10, 12, 15, 16, 18, 20, 24, 25, 30]), k = ri(r, 0, 4), q = ri(r, 2, 7), y = ri(r, 3, M - 2), D = ruiPick(r, [6, 8, 9, 10, 12, 18, 20, 24]), F = [['偶数', x => x % 2 === 0], [q + 'の倍数', x => x % q === 0], [y + '以上の数', x => x >= y], [y + '以下の数', x => x <= y], [D + 'の約数', x => D % x === 0]][k]; let c = 0; for (let x = 1; x <= M; x++) if (F[1](x)) c++; if (k === 4 && D > M) return null;
+    return { text: '1〜' + M + ' の数が1つずつ書かれた' + M + '枚のカードから1枚ひくとき、' + F[0] + 'が出る確率', ans: pkFr(c, M), miss: '数えまちがえる → あてはまるカードを書き出すと ' + c + '枚。全部は ' + M + '枚' }; }
+  if (t === 2) { const N = ri(r, 5, 40), c = ri(r, 1, Math.min(12, N - 1)); return { text: N + '本のうち当たりが ' + c + '本のくじを1本ひくとき、当たる確率', ans: pkFr(c, N), miss: 'はずれの数でわってしまう → 全部の数 ' + N + '本でわる' }; }
+  const Q = [['奇数の目', 3], ['3の倍数の目', 2], ['5以上の目', 2], ['4以下の目', 4], ['6の約数の目', 4], ['4の約数の目', 3], ['6以下の目', 6], ['7以上の目', 0], ['2より大きい目', 4], ['5より小さい目', 4], ['素数の目', 3]], q = ruiPick(r, Q); return { text: '1個のさいころを投げるとき、' + q[0] + 'が出る確率', ans: pkFr(q[1], 6), miss: '「以上・以下」は、その数もふくむことをわすれる → 目を全部書いて○をつけると ' + q[1] + '通り' };
+}
+function pkTree(r) {
+  const t = ri(r, 0, 5);
+  if (t === 0) { const all = [5, 10, 50, 100, 500], C = pkShuf(r, all).slice(0, 3).sort((a, b) => a - b), sums = [0, 1, 2, 3, 4, 5, 6, 7].map(i => C.reduce((s, c, j) => s + (i >> j & 1 ? c : 0), 0)), x = ruiPick(r, sums.filter(v => v)), c = sums.filter(v => v >= x).length; return { text: C.join('円、') + '円の硬貨を1枚ずつ、同時に投げる。表が出た硬貨の合計が ' + x + '円以上になる確率', ans: pkFr(c, 8), miss: '表の枚数だけで考えてしまう → 8通りの樹形図に、合計の金額を書きこむ。あてはまるのは ' + c + '通り' }; }
+  if (t === 1) { const n = ri(r, 2, 4), k = ri(r, 0, n), B = [1, n, n * (n - 1) / 2, n === 3 ? 1 : 4, 1]; if (n === 2 && k > 2) return null; const c = k === n ? 1 : k === 0 ? 1 : B[k]; return { text: n + '枚の硬貨を同時に投げるとき、' + (k === 0 ? 'すべて裏になる' : k === n ? 'すべて表になる' : '表がちょうど ' + k + '枚になる') + '確率', ans: pkFr(c, 2 ** n), miss: '表の枚数の種類でわってしまう → 全部で ' + 2 ** n + '通り。あてはまるのは ' + c + '通り' }; }
+  if (t === 2) { const x = pkProbC(r); return x && /続けて/.test(x.text) ? x : null; }
+  if (t === 3) { const n = ri(r, 3, 6), w = PK_AL[ri(r, 0, n - 1)]; return { text: pkNames(n) + 'から、くじびきで2人の当番を選ぶとき、' + w + ' が選ばれる確率', ans: pkFr(2, n), miss: '1/' + n + ' としてしまう → 2人の組は ' + n * (n - 1) / 2 + '通り、' + w + ' がふくまれる組は ' + (n - 1) + '通り' }; }
+  if (t === 4) { const n = ri(r, 3, 4), i = ri(r, 0, n - 1), w = PK_AL[i], k = ri(r, 0, 2), j = (i + ri(r, 1, n - 1)) % n; return k === 2 ? { text: pkNames(n) + 'が、くじびきで1列に並ぶとき、' + [w, PK_AL[j]].sort().join(' と ') + ' がとなり合う確率', ans: pkFr(2, n), miss: '左右の入れかわりをわすれる → 全部で ' + (n === 3 ? 6 : 24) + '通りを樹形図で数える' } : { text: pkNames(n) + 'が、くじびきで1列に並ぶとき、' + w + ' が' + (k ? 'いちばん後ろ' : '先頭') + 'になる確率', ans: pkFr(1, n), miss: '並び方を数えまちがえる → 全部で ' + (n === 3 ? 6 : 24) + '通り。' + w + ' の場所を決めると、残りの並び方は ' + (n === 3 ? 2 : 6) + '通り' }; }
+  const b = ri(r, 1, 4), g = ri(r, 1, 4), k = ri(r, 0, 2), N = (b + g) * (b + g - 1) / 2, c = [b * (b - 1) / 2, g * (g - 1) / 2, b * g][k]; if (b + g < 3 || b + g > 6 || !c || c === N) return null;
+  return { text: '男子 ' + b + '人、女子 ' + g + '人から、くじびきで2人を選ぶとき、' + ['2人とも男子', '2人とも女子', '男子1人、女子1人'][k] + 'になる確率', ans: pkFr(c, N), miss: '男子どうし・女子どうしを区別しないで数えてしまう → 1人ずつに番号をつける。全部で ' + N + '通り、あてはまるのは ' + c + '通り' };
+}
+function pkLot(r) {
+  const n = ri(r, 3, 6), a = ri(r, 1, n - 1), t = ri(r, 0, 4), b = n - a, h = n + '本のうち当たりが ' + a + '本のくじ';
+  if (t < 3) { const N = n * (n - 1) / 2, c = [a * (a - 1) / 2, a * b, N - b * (b - 1) / 2][t]; if (!c || c === N) return null; return { text: h + 'から、同時に2本ひくとき、' + ['2本とも当たる', '1本だけ当たる', '少なくとも1本は当たる'][t] + '確率', ans: pkFr(c, N), miss: '当たりどうしを区別しないで数えてしまう → 番号をつける。全部で ' + N + '通り、あてはまるのは ' + c + '通り' }; }
+  const N = n * (n - 1), c = t === 3 ? a * (n - 1) : a * (a - 1); if (!c) return null;
+  return { text: h + 'を、A、B の順に1本ずつひく（もどさない）。' + (t === 3 ? 'B が当たる' : 'A も B も当たる') + '確率', ans: pkFr(c, N), miss: t === 3 ? 'A がはずれた場合だけを数えてしまう → A が当たって B も当たる場合もたす' : 'B のときも ' + n + '本あると考えてしまう → もどさないので、残りは ' + (n - 1) + '本、当たりは ' + (a - 1) + '本' };
+}
+function pkComp(r) {
+  const t = ri(r, 0, 5);
+  if (t === 0) { const n = ri(r, 3, 24), a = ri(r, 1, n - 1); if (pkGcd(a, n) > 1) return null; return { text: ruiPick(r, ['当たる確率が ' + a + '/' + n + ' のくじで、はずれる確率', 'A が起こる確率が ' + a + '/' + n + ' のとき、A が起こらない確率']), ans: pkFr(n - a, n), miss: '逆数にしてしまう → 1 からひく：1−' + a + '/' + n }; }
+  if (t === 1) { const n = ri(r, 2, 4), w = ri(r, 0, 1); return { text: n + '枚の硬貨を投げるとき、少なくとも1枚は' + (w ? '表' : '裏') + 'が出る確率', ans: pkFr(2 ** n - 1, 2 ** n), miss: '1枚だけの場合しか数えない → 反対は「すべて' + (w ? '裏' : '表') + '」で 1/' + 2 ** n + '。1 からひく' }; }
+  if (t === 2) { const k = ri(r, 1, 6); return { text: '大小2つのさいころを投げるとき、' + k + ' の目が1つも出ない確率', ans: '25/36', miss: '1つだけ出ない場合と考えてしまう → どちらも ' + k + ' 以外の5通り：5×5＝25' }; }
+  if (t === 3) { const k = ri(r, 2, 11), D = pkDice((a, b) => a + b === k); return { text: '大小2つのさいころを投げるとき、目の数の和が ' + k + ' にならない確率', ans: pkFr(36 - D, 36), miss: '和が ' + k + ' になる確率を答えてしまう → ' + pkFr(D, 36) + ' を 1 からひく' }; }
+  if (t === 4) { const a = ri(r, 2, 5), b = ri(r, 1, 4); if (a + b > 6) return null; const N = (a + b) * (a + b - 1) / 2, c = N - a * (a - 1) / 2; return { text: '赤玉 ' + a + '個、白玉 ' + b + '個から同時に2個取り出すとき、少なくとも1個は白玉である確率', ans: pkFr(c, N), miss: '白玉1個の場合だけを数えてしまう → 反対は「2個とも赤玉」で ' + a * (a - 1) / 2 + '通り。全部は ' + N + '通り' }; }
+  const M = ruiPick(r, [10, 12, 15, 20, 30]), q = ri(r, 2, 7), c = Math.floor(M / q); return { text: '1〜' + M + ' の' + M + '枚のカードから1枚ひくとき、' + q + 'の倍数でない確率', ans: pkFr(M - c, M), miss: '倍数である確率を答えてしまう → ' + pkFr(c, M) + ' を 1 からひく' };
+}
+function pkDiceAB(r) {
+  const t = ri(r, 0, 7), k = ri(r, 2, 9), m = ri(r, 4, 24), F = [['a＞b になる', (a, b) => a > b], ['a÷b が整数になる', (a, b) => a % b === 0], ['a＋2b＝' + m + ' になる', (a, b) => a + 2 * b === m], ['2a＋b＝' + m + ' になる', (a, b) => 2 * a + b === m], ['ab が ' + k + 'の倍数になる', (a, b) => a * b % k === 0], ['a を十の位、b を一の位とする2けたの整数が ' + k + 'の倍数になる', (a, b) => (10 * a + b) % k === 0], ['a−b＝' + (k % 5 + 1) + ' になる', (a, b) => a - b === k % 5 + 1], ['a を十の位、b を一の位とする2けたの整数が ' + (m + 20) + ' 以上になる', (a, b) => 10 * a + b >= m + 20]][t], c = pkDice(F[1]);
+  if (!c || c === 36) return null; return { text: F[0] + '確率', ans: pkFr(c, 36), miss: 'a と b を逆にして数えてしまう → 6×6 の表の、縦を a、横を b と決めて○をつける。あてはまるのは ' + c + '通り' };
+}
+const PK_PI5 = '（ア 2組の対辺が平行　イ 2組の対辺が等しい　ウ 2組の対角が等しい　エ 対角線がそれぞれの中点で交わる　オ 1組の対辺が平行で等しい）';
+Object.assign(PACK_STEPS, {
+  '立体の見方': [
+    { t: '面・辺・頂点の数', g: pkSolidN, ins: '答えなさい', pt: ['角柱：底面は2つ、縦の辺がある', '角錐：底面は1つ、てっぺんに頂点が1つ'], ex: '三角柱の辺の数', a: '9', how: ['上の三角形に3本、下に3本', '縦の辺が3本', '3×3＝9'] },
+    { t: '辺と辺、辺と面の位置関係', g: pkBoxRel, ins: '図の直方体を見て答えなさい（2辺の関係は「平行・交わる・ねじれの位置」から選ぶ）', pt: ['向きが同じ → 平行、頂点が同じ → 交わる', '平行でもなく、交わりもしない → ねじれの位置'], ex: '直方体 ABCDEFGH（上が ABCD、下が EFGH）の、辺 AB と辺 CG', a: 'ねじれの位置', how: ['向きがちがう → 平行ではない', '同じ頂点がない → 交わらない', 'ねじれの位置'] },
+    { t: '投影図と回転体', g: pkMix([pkProj, pkProj, pkSpinFig]), ins: '何という立体か答えなさい', pt: ['立面図が長方形 → 柱、三角形 → 錐', '平面図は、底面の形'], ex: '立面図が三角形、平面図が円の投影図が表す立体', a: '円錐', how: ['立面図が三角形 → 錐', '平面図が円 → 底面は円', '円錐'] }
+  ],
+  '立体の表面積': [
+    { t: '角柱の表面積', g: pkSfP, ins: '求めなさい', pt: ['表面積＝底面積×2＋側面積', '側面を開くと、1つの長方形になる'], ex: '縦 2cm、横 3cm、高さ 4cm の直方体の表面積', a: '52 cm²', how: ['2×3＝6、3×4＝12、2×4＝8', '(6＋12＋8)×2', '52 cm²'] },
+    { t: '円柱の表面積', g: pkSfC, ins: '求めなさい（円周率は π）', pt: ['側面は長方形。横の長さ＝底面の円周', '表面積＝底面積×2＋側面積'], ex: '底面の半径 2cm、高さ 5cm の円柱の表面積', a: '28π cm²', how: ['底面2つ：4π×2＝8π', '側面：5×4π＝20π', '8π＋20π＝28π cm²'] },
+    { t: '正四角錐の表面積', g: pkSfQ, ins: '求めなさい', pt: ['底面の正方形1つ＋側面の三角形4つ', '三角形の面積＝底辺×高さ÷2'], ex: '底面が1辺 6cm の正方形で、側面の二等辺三角形の高さが 5cm の正四角錐の表面積', a: '96 cm²', how: ['底面：6×6＝36', '側面：6×5÷2×4＝60', '36＋60＝96 cm²'] },
+    { t: '円錐の側面と表面積', g: pkSfN, ins: '求めなさい（円周率は π）', pt: ['側面積＝π×半径×母線', '側面のおうぎ形の中心角＝360°×半径÷母線'], ex: '底面の半径 3cm、母線 5cm の円錐の表面積', a: '24π cm²', how: ['底面：9π', '側面：π×3×5＝15π', '9π＋15π＝24π cm²'] }
+  ],
+  '立体の体積': [
+    { t: '角柱・円柱の体積', g: pkVolP, ins: '求めなさい（円周率は π）', pt: ['柱の体積＝底面積×高さ', '先に底面積を求める'], ex: '底面の半径 3cm、高さ 5cm の円柱の体積', a: '45π cm³', how: ['底面積は 3×3×π＝9π', '9π×5', '45π cm³'] },
+    { t: '角錐・円錐の体積', g: pkVolN, ins: '求めなさい（円周率は π）', pt: ['錐の体積＝底面積×高さ÷3', '同じ底面・同じ高さの柱の 1/3'], ex: '底面の半径 2cm、高さ 6cm の円錐の体積', a: '8π cm³', how: ['底面積は 4π', '4π×6÷3', '8π cm³'] },
+    { t: '球の体積と表面積', g: pkBall1, ins: '求めなさい（円周率は π）', pt: ['体積＝4/3 ×π×半径³', '表面積＝4×π×半径²'], ex: '半径 3cm の球の体積', a: '36π cm³', how: ['半径³＝3×3×3＝27', '4/3 ×27＝36', '36π cm³'] },
+    { t: '回転体の体積', g: pkSpin, ins: '求めなさい（円周率は π）', pt: ['軸にした辺が高さ、もう1つの辺が半径', '長方形 → 円柱、直角三角形 → 円錐'], ex: '縦 5cm、横 2cm の長方形を、縦の辺を軸として1回転させてできる立体の体積', a: '20π cm³', how: ['高さ 5cm、半径 2cm の円柱', '4π×5', '20π cm³'] }
+  ],
+  '平行四辺形になる条件': [
+    { t: '条件を見分ける', g: pkParaC, per: 8, nomix: 1, ins: '平行四辺形になるときは使う条件の記号、いつもなるとはいえないときは × を書きなさい' + PK_PI5, pt: ['図をかいて印をつける（O は対角線の交点）', 'オは「同じ1組」の辺かどうかを見る'], ex: '四角形 ABCD：AD∥BC、AD＝5cm、BC＝5cm', a: 'オ', how: ['AD と BC は、向かい合う同じ1組の辺', '平行で、長さも等しい', 'オ'] },
+    { t: '特別な平行四辺形', g: pkParaS, ins: 'どれになりますか（長方形・ひし形・正方形・平行四辺形のまま）', pt: ['長方形：直角、対角線の長さが等しい', 'ひし形：4つの辺が等しい、対角線が垂直（O は対角線の交点）'], ex: '平行四辺形 ABCD で、AC＝BD', a: '長方形', how: ['AC と BD は対角線', '対角線の長さが等しい', '長方形'] },
+    { t: '面積の等しい三角形', g: pkParaA, per: 8, ins: '求めなさい', pt: ['対角線で、平行四辺形の面積は半分になる', '底辺が同じで、頂点が平行線の上なら、面積は等しい'], ex: '平行四辺形 ABCD の面積が 20cm² のとき、△ABC の面積', a: '10 cm²', how: ['対角線 AC で、合同な2つの三角形に分かれる', '20÷2', '10 cm²'] },
+    { t: '証明の穴うめ', g: pkPfP, per: 4, nomix: 1, ins: '（　）にあてはまることばや記号を書き、証明を完成させなさい', pt: ['どの条件を使うかを、先に決める', '使った性質（理由）を書く'], ex: '1組の対辺で示すとき', a: '', how: ['平行 …①、長さが等しい …②', '1組の対辺が平行で等しい'] }
+  ],
+  '確率の求め方': [
+    { t: '場合の数', g: pkCount, ins: '何通りあるか、数を求めなさい', pt: ['並べる・役を決める → 順番のちがいも数える', '選ぶだけ → 同じ組は1回だけ数える'], ex: 'A、B、C の3人から、2人の当番を選ぶ選び方', a: '3通り', how: ['AB、AC、BC', 'AB と BA は同じ組', '3通り'] },
+    { t: '1回だけの確率', g: pkProb1, ins: '求めなさい', pt: ['確率＝あてはまる数÷全部の数', '約分をわすれない'], ex: '1個のさいころを投げるとき、3以上の目が出る確率', a: '2/3', how: ['全部で6通り', '3、4、5、6 の4通り', '4/6 を約分して 2/3'] },
+    { t: '樹形図をかいて求める確率', g: pkTree, ins: '樹形図をかいて求めなさい', pt: ['全部の場合を、樹形図でもれなく書く', '人・玉・硬貨は、1つずつ区別する'], ex: '2枚の硬貨を同時に投げるとき、1枚が表、1枚が裏になる確率', a: '1/2', how: ['表表、表裏、裏表、裏裏の4通り', 'あてはまるのは 表裏、裏表 の2通り', '2/4 を約分して 1/2'] }
+  ],
+  'いろいろな確率': [
+    { t: 'さいころ2つの確率', g: pkProbD, ins: '大小2つのさいころを同時に投げるときの確率を求めなさい', pt: ['全部で 6×6＝36通り', '表をかいて、あてはまる所に○をつける'], ex: '出た目の数の和が 7 になる確率', a: '1/6', how: ['(1,6)(2,5)(3,4)(4,3)(5,2)(6,1) の6通り', '6/36', '1/6'] },
+    { t: '玉・くじの確率', g: pkMix([pkProbB, pkLot]), ins: '求めなさい', pt: ['同じ色の玉や当たりくじにも、番号をつけて区別する', '「同時に2つ」は、組で数える'], ex: '赤玉3個、白玉2個から同時に2個取り出すとき、2個とも赤玉である確率', a: '3/10', how: ['全部で10通り', '赤1赤2、赤1赤3、赤2赤3 の3通り', '3/10'] },
+    { t: '起こらない確率・少なくとも', g: pkComp, ins: '求めなさい', pt: ['起こらない確率＝1−起こる確率', '「少なくとも1つ」＝1−「1つもない」確率'], ex: '2枚の硬貨で、少なくとも1枚は表の確率', a: '3/4', how: ['反対は「2枚とも裏」で 1/4', '1−1/4', '3/4'] },
+    { t: 'a、b を使ったさいころの確率', g: pkDiceAB, ins: '大小2つのさいころを同時に投げ、大きいほうの目を a、小さいほうの目を b とするときの確率を求めなさい', pt: ['縦を a、横を b として、6×6 の表をかく', '1ますずつ計算して、あてはまれば○'], ex: 'a＋b＝4 になる確率', a: '1/12', how: ['(1,3)(2,2)(3,1) の3通り', '3/36', '1/12'] }
+  ]
+});
+// ▲80分プリントだけで使う単元（その2）
 // ---- 80分プリント（1対1・1対2用）：ステップごとに 例題＋練習10問 → もう10問、まぜて10問、まとめ（授業の問題）。問題はこの場で作る ----
 const PACK_P = 10, PACK_MIX = 10, PACK_MAX = 20;   // 1ページの練習の数／まぜた練習の数／番号の上限
 const PACK_N = [5, 10, 20, 30];   // 1ステップの練習の数（えらべる数）
@@ -2521,7 +2712,7 @@ function packHead(t, no, n) {
 /** 「x＝−3」のような短い式が、行の途中で切れないようにする */
 function packText(t) { return fmt(t).replace(/[a-zA-Z]＝−?\d+(?![\d/])/g, m => '<span class="nw">' + m + '</span>').replace(/(（　[ア-カ]　）|[^\s<>]{1,4})…[①②③]|（　[ア-カ]　）/g, m => '<span class="nw">' + m + '</span>'); }
 function packGrid(list, from) {
-  return '<div class="rgrid">' + list.map((x, j) => `<div><div>${x.fig ? '<div class="pf' + (x.draw || x.blanks || x.mv ? ' big' : '') + '">' + x.fig + '</div>' : ''}<span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div>${x.draw ? '' : x.blanks ? '<div class="ansline pk-bl">' + [...'アイウエオカ'].slice(0, x.blanks).map(c => '<span>' + c + '<i></i></span>').join('') + '</div>' : '<div class="ansline">答え<span class="box"></span></div>'}</div>`).join('') + '</div>';
+  return '<div class="rgrid">' + list.map((x, j) => `<div><div>${x.fig ? '<div class="pf' + (x.draw || x.blanks || x.mv ? ' big' : '') + '">' + x.fig + '</div>' : ''}<span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div>${x.draw ? '' : x.blanks ? '<div class="ansline pk-bl' + (x.q ? ' pk-l1' : '') + '">' + [...'アイウエオカ'].slice(0, x.blanks).map(c => '<span>' + c + '<i></i></span>').join('') + '</div>' : '<div class="ansline">答え<span class="box"></span></div>'}</div>`).join('') + '</div>';
 }
 function packStudent(d, on) {
   let h = '';
