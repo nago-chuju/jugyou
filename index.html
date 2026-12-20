@@ -115,6 +115,23 @@
   .rgrid > div { min-height: 118px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 17px; break-inside: avoid; }
   .rkey { margin-top: 6px; line-height: 1.9; }
   .step-pg .rgrid > div { min-height: 64px; }
+  .pk { break-before: page; } .pk:first-child { break-before: auto; }
+  @media screen { .pk + .pk { margin-top: 34px; } }
+  .pk-h { display: flex; align-items: flex-end; gap: 12px; border-bottom: 2.5px solid var(--ink); padding-bottom: 5px; margin-bottom: 8px; }
+  .pk-h h2 { font-size: 18px; margin: 0; } .pk-h .s { white-space: nowrap; } .nw { white-space: nowrap; } .pk-h .s { font-size: 12px; color: var(--sub); }
+  .pk-h .r { margin-left: auto; font-size: 13px; white-space: nowrap; } .pk-h .r span { display: inline-block; min-width: 92px; border-bottom: 1px solid var(--ink); }
+  .pk-ex { border: 1.5px solid #15803d; border-radius: 8px; padding: 8px 14px; display: flex; gap: 20px; font-size: 15px; line-height: 1.75; break-inside: avoid; }
+  .pk-ex > div { flex: 1; } .pk-ex b.t { color: #15803d; }
+  .pk-ins { font-weight: bold; margin: 10px 0 0; font-size: 15px; }
+  .pk .rgrid > div { min-height: 150px; } .pk.few .rgrid > div { min-height: 240px; } .pk.more .rgrid > div { min-height: 180px; } .pk.mix .rgrid > div { min-height: 180px; }
+  .pk .rgrid > div { display: flex; flex-direction: column; } .pk .rgrid .ansline { margin-top: auto; }
+  .pk .rgrid .i { font-size: 12px; color: var(--sub); }
+  .pk-info { background: #fff7e6; border: 1.5px solid #f0b34a; border-radius: 8px; padding: 6px 12px; margin-top: 8px; font-size: 14px; line-height: 1.6; } .pk-info b { font-size: 16px; }
+  .pk-meas { position: absolute; left: -9999px; top: 0; width: 182mm; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  .pk-no { display: inline-flex; align-items: center; gap: 6px; } .pk-no b { min-width: 4.2em; text-align: center; }
+  .pk-k { width: 100%; border-collapse: collapse; font-size: 14px; } .pk-k td { border: 1px solid var(--line); padding: 4px 8px; } .pk-k td:first-child { width: 2.6em; text-align: center; color: var(--sub); }
+  .pk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+  .pk-flow { width: 100%; border-collapse: collapse; font-size: 14px; } .pk-flow td { border-bottom: 1px solid var(--line); padding: 5px 8px; vertical-align: top; } .pk-flow td:first-child { white-space: nowrap; font-weight: bold; }
   .step-pg + .step-pg:not(.rui-pg) { margin-top: 18px; }
   .step-pg .rgrid > .more-h { grid-column: 1 / -1; min-height: 0; border: 0; font-size: 13px; color: #15803d; font-weight: bold; padding: 6px 0 0; }
   .wbox { margin-top: 8px; border: 1.5px solid var(--ink); border-radius: 4px; }
@@ -662,6 +679,8 @@ async function showUnit() {
       ${u.detail ? `<div class="small">${esc(u.detail)}</div>` : ''}
       ${u.point ? `<div class="small">${S.grade === "中3" ? "入試ポイント" : "指導ポイント"}：${esc(u.point)}</div>` : ''}
       ${u.script ? `<div class="small"><a href="${esc(u.script)}" target="_blank" rel="noopener">講師用台本をひらく</a></div>` : ''}
+      ${packOn(u) ? `<div class="row" style="margin-top:8px"><button class="pri" id="packOpen" style="background:#b45309;border-color:#b45309">🖨 80分プリント</button>
+        <span class="small"><b class="who">1対1・1対2の授業向け</b><br>例題 → 練習（たっぷり）→ まぜた練習 → まとめ を、まとめて印刷します。番号を変えると、数字のちがう問題になります</span></div>` : ''}
       <div class="row" style="margin-top:8px"><button class="pri" id="projOpen" style="background:#0C447C;border-color:#0C447C">📽 授業で映す</button>
         <span class="small"><b class="who">学校で一度習った生徒・問題をどんどん解きたい生徒向け</b><br>プロジェクターに、ポイント → 板書 → 問題を1問ずつ大きく映します。答えはボタンで出します</span></div>
       ${STEPS[u.unit] ? `<div class="row" style="margin-top:8px"><button class="pri" id="projStep" style="background:#15803d;border-color:#15803d">📽 ステップで映す</button>
@@ -673,6 +692,7 @@ async function showUnit() {
   document.getElementById('back').onclick = goBack;
   document.getElementById('prep').onclick = () => showPrep();
   document.getElementById('projOpen').onclick = () => openProj();
+  const pk = document.getElementById('packOpen'); if (pk) pk.onclick = () => navTo(() => showPack());
   const ps = document.getElementById('projStep'); if (ps) ps.onclick = () => openProj(true);
   // 問題の横の「台本」：その問題の画面をすぐ開く（チェックボックスは切りかえない）
   // 問題の横の「台本」：〇×の下に、答え・指導のポイント・解説をその場で開く（単元を開いたときに読みこみ済みなので、問い合わせはしない）
@@ -2041,6 +2061,114 @@ function stepPlanHtml(d) {
     <ol class="flow"><li>${s60 ? '【前半・30分】' : '【1コマ目・35分】'}</li>${sts.slice(0, half).map((st, i) => li(st, i)).join('')}${rest1 > 0 ? `<li>（${rest1}分）解き直し：×だった練習問題を、答えを見ないでもう一度</li>` : ''}<li>【休憩・5分】</li>
       <li>${s60 ? '【後半・25分】' : '【2コマ目・35分】'}</li>${sts.slice(half).map((st, i) => li(st, i + half)).join('')}<li>（${rest2}分）まとめの問題（${nq}問）：1問ずつ、先に「どのステップの解き方？」と聞いてから解かせる。${rest2 < 15 ? '2〜3問にしぼり、' : ''}終わらなかった問題は宿題か次の授業で</li>${s60 ? '' : '<li>【休憩・5分】</li>'}</ol>
     <div class="small">時間が足りないとき（2回に分ける案）：1回目＝ステップ${circ(1)}${cut > 1 ? '〜' + circ(cut) : ''}をゆっくり（練習10問まで）、2回目＝ステップ${circ(cut + 1)}${cut + 1 < sts.length ? '〜' + circ(sts.length) : ''}＋まとめの問題全部（説明・文章題もふくむ）</div></div></div>`;
+}
+// ---- 80分プリント（1対1・1対2用）：ステップごとに 例題＋練習10問 → もう10問、まぜて10問、まとめ（授業の問題）。問題はこの場で作る ----
+const PACK_P = 10, PACK_MIX = 10, PACK_MAX = 20;   // 1ページの練習の数／まぜた練習の数／番号の上限
+const PACK_N = [5, 10, 20, 30];   // 1ステップの練習の数（えらべる数）
+function packOn(u) { return !!(S.data && String(S.data.lessonMin) === '80' && STEPS[u.unit]); }
+/**
+ * 番号 no のプリントに入れる、ステップ i の練習（q＝1ステップの問題数）。番号がちがえば問題もちがう（作れる数が足りないときだけ、前の番号の問題がまた出る）
+ * 問題数を変えても (1)(2)… の中身は変わらない（あとで講師用だけ印刷しても、答えがずれないように）
+ */
+function packSet(unit, i, no, q) {
+  const sts = STEPS[unit], st = sts[i], mixN = sts.length > 1 ? Math.ceil(PACK_MIX / sts.length) : 0, need = mixN + PACK_N[PACK_N.length - 1];
+  const key = 'PK' + unit + '|' + i;
+  if (!ruiMemo[key]) {
+    const r = ruiRand(key), seen = { [st.ex]: 1 }, out = [];
+    for (let t = 0; out.length < need * PACK_MAX && t < 20000; t++) { const x = st.g(r); if (x && !seen[x.text]) { seen[x.text] = 1; out.push(x); } }
+    ruiMemo[key] = out;
+  }
+  const all = ruiMemo[key], n = Math.min(need, all.length), from = (no - 1) * n, got = [], list = [];
+  for (let k = 0; k < n; k++) got.push(all[(from + k) % all.length]);
+  for (let k = mixN; k < n; k += PACK_P) list.push(...got.slice(k, k + PACK_P).sort((x, y) => x.text.length - y.text.length));   // 10問ごとに、短い（やさしい）順
+  const use = list.slice(0, q), pages = [];
+  for (let k = 0; k < use.length; k += PACK_P) pages.push(use.slice(k, k + PACK_P));
+  return { st: st, i: i, use: use, pages: pages, mix: got.slice(0, mixN) };
+}
+function packData(u, no, n) {
+  const steps = STEPS[u.unit].map((st, i) => packSet(u.unit, i, no, n)), mix = [];
+  for (let k = 0; mix.length < PACK_MIX && k < PACK_MIX; k++) steps.forEach(s => { if (s.mix[k] && mix.length < PACK_MIX) mix.push({ s: s, q: s.mix[k] }); });
+  const r = ruiRand('MIX' + u.unit + no);
+  for (let k = mix.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [mix[k], mix[j]] = [mix[j], mix[k]]; }
+  return { no: no, n: n, steps: steps, mix: mix, sum: { school: S.data.school, total: S.qs.filter(q => q.use === '授業').reduce((t, q) => t + q.points, 0), questions: S.qs.filter(q => q.use === '授業'),
+    print: { kind: 'まとめ', grade: S.grade, unit: u.unit, id: '', title: u.unit + '（まとめ）' } } };
+}
+function packHead(t, no, n) {
+  return `<div class="pk-h"><h2>${t}</h2><span class="s">${esc(S.grade)}・${esc(S.unit.unit)}　${no}番</span><div class="r">名前 <span></span>　${n ? '<span style="min-width:34px"></span>／' + n : ''}</div></div>`;
+}
+/** 「x＝−3」のような短い式が、行の途中で切れないようにする */
+function packText(t) { return fmt(t).replace(/[a-zA-Z]＝−?\d+(?![\d/])/g, m => '<span class="nw">' + m + '</span>'); }
+function packGrid(list, from) {
+  return '<div class="rgrid">' + list.map((x, j) => `<div><div><span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div><div class="ansline">答え<span class="box"></span></div></div>`).join('') + '</div>';
+}
+function packStudent(d, on) {
+  let h = '';
+  d.steps.forEach(s => {
+    const t = 'ステップ' + circ(s.i + 1) + ' ' + esc(s.st.t);
+    s.pages.forEach((p, k) => {
+      h += k ? `<div class="pk more">${packHead('つづき：' + esc(s.st.t), d.no, p.length)}<div class="pk-ins">${esc(s.st.ins)}</div>${packGrid(p, k * PACK_P)}</div>`
+        : `<div class="pk${p.length <= 5 ? ' few' : ''}">${packHead(t, d.no, p.length)}<div class="pk-ex"><div><b class="t">大事なこと</b>${s.st.pt.map(x => '<div>・' + fmt(x) + '</div>').join('')}</div>
+      <div><b class="t">例題</b>　${fmt(s.st.ex)}${s.st.how.map(x => '<div>→ ' + fmt(x) + '</div>').join('')}</div></div>
+      <div class="pk-ins">練習　${esc(s.st.ins)}</div>${packGrid(p, 0)}</div>`;
+    });
+  });
+  if (on.mix && d.mix.length) h += `<div class="pk mix">${packHead('まぜて' + d.mix.length + '問', d.no, d.mix.length)}<div class="pk-ins">どのステップの問題かを考えてから解こう</div>${packGrid(d.mix.map(m => ({ text: m.q.text, i: m.s.st.ins })), 0)}</div>`;
+  if (on.sum) h += '<div class="pk sum">' + paperStudent(d.sum) + '</div>';
+  return h;
+}
+/** 講師用：80分の進め方と、練習の答え（まとめの問題は解説つき） */
+function packTeacher(d, on) {
+  const k = d.steps.length, each = Math.floor(35 / k), key = (l, from) => '<div class="pk-two">' + l.map((x, j) => `<div>(${from + j + 1}) <span class="key">${fmt(x.ans)}</span></div>`).join('') + '</div>';
+  const flow = [['5分', '前の授業でまちがえた問題を1〜2問、もう一度解く'],
+    ['35分', `ステップ${circ(1)}${k > 1 ? '〜' + circ(k) : ''}（1つ約${each}分）：例題をいっしょに読む → 練習の(1)(2)は横で見る → 残りは1人で解く。<br><b>${d.n <= 5 ? '5問中4問できたら次のステップへ。3問以下なら、番号を変えてもう1枚' : '(1)〜(10)で8問できたら次のステップへ。7問以下なら、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚')}</b>`],
+    ['5分', '休憩'], ['10分', k > 1 ? 'まぜた練習：解く前に「どのステップ？」と聞く' : '練習の残り'], ['20分', 'まとめの問題。終わらない分は次の授業へ'], ['5分', 'まちがえた問題に印をつけ、答えを見ないで解き直す']];
+  let h = `<div class="pk"><div class="pk-h"><h2>講師用　${esc(S.unit.unit)}　${d.no}番</h2><span class="s">${esc(S.grade)}・生徒にわたさない</span></div>
+    <b>80分の進め方</b><table class="pk-flow">${flow.map(f => '<tr><td>' + f[0] + '</td><td>' + f[1] + '</td></tr>').join('')}</table>
+    <div class="small" style="margin:8px 0 14px">2人のとき：1人に例題を説明する間、もう1人は練習を解く。5分ごとに入れかわる。となりと同じ答えにならないよう、ちがう番号のプリントをわたす</div>`;
+  d.steps.forEach(s => {
+    const miss = [...new Set(s.use.map(x => x.miss).filter(Boolean))][0];
+    h += `<div style="break-inside:avoid;margin-top:12px"><b>ステップ${circ(s.i + 1)} ${esc(s.st.t)}</b>${key(s.use, 0)}${miss ? '<div class="why">よくあるミス：' + fmt(miss) + '</div>' : ''}</div>`;
+  });
+  if (on.mix && d.mix.length) h += '<div style="break-inside:avoid;margin-top:12px"><b>まぜて' + d.mix.length + '問</b>' + '<div class="pk-two">' + d.mix.map((m, j) => `<div>(${j + 1}) <span class="key">${fmt(m.q.ans)}</span>　<span class="small">ステップ${circ(m.s.i + 1)}</span></div>`).join('') + '</div></div>';
+  return h + '</div>' + (on.sum ? '<div class="pk sum">' + paperAnswer(d.sum) + '</div>' : '');
+}
+/** 印刷したときのページ数：A4の印刷できる高さ（297−26mm）で、とちゅうで切れないかたまりごとに数える */
+function packPages(html) {
+  const m = document.createElement('div'); m.className = 'paper pk-meas'; m.innerHTML = html; document.body.appendChild(m);
+  const H = 271 * 96 / 25.4, one = pk => {
+    let pages = 1, top = pk.getBoundingClientRect().top;
+    const go = el => { for (const c of el.children) { const b = c.getBoundingClientRect(); if (!b.height || b.bottom - top <= H) continue;
+      if (c.children.length && getComputedStyle(c).breakInside !== 'avoid' && b.height > 60) { go(c); continue; }
+      const pv = c.previousElementSibling, st = pv && pv.classList.contains('xh') ? pv.getBoundingClientRect().top : b.top;   // 「もう一歩」の見出しは次の問題といっしょに送る
+      pages++; top = st; } };
+    go(pk); return pages; };
+  const n = [...m.children].reduce((t, pk) => t + one(pk), 0);
+  m.remove(); return n;
+}
+function showPack() {
+  const K = S.pack = S.pack && S.pack.unit === S.unit.unit ? S.pack : { unit: S.unit.unit, no: 1, n: Number(load('jg_pkn')) || 20, mode: 'student', on: { mix: true, sum: true } };
+  if (!PACK_N.includes(K.n)) K.n = 20;
+  const d = packData(S.unit, K.no, K.n), stu = K.mode === 'student', body = stu ? packStudent(d, K.on) : packTeacher(d, K.on), pg = packPages(body), sheets = Math.ceil(pg / 2);
+  const per = d.steps.map(s => s.use.length), same = per.every(x => x === per[0]), nP = per.reduce((a, b) => a + b, 0), nM = K.on.mix ? d.mix.length : 0, nS = K.on.sum ? d.sum.questions.length : 0;
+  const sumText = ['練習' + (same ? per[0] + '問×' + per.length + 'ステップ' : per.map((x, i) => 'ステップ' + circ(i + 1) + ' ' + x + '問').join('・')), nM ? 'まぜて' + nM + '問' : '', nS ? 'まとめ' + nS + '問' : ''].filter(Boolean).join(' ＋ ');
+  const chk = (k, l) => `<label style="margin-left:14px"><input type="checkbox" data-pk="${k}"${K.on[k] ? ' checked' : ''}> ${l}</label>`;
+  $app.innerHTML = `<div class="toolbar"><div class="wrap"><button id="back">‹ 戻る</button>
+    <button data-m="student" class="${stu ? 'pri' : ''}">生徒用</button><button data-m="teacher" class="${stu ? '' : 'pri'}">講師用（答え・進め方）</button>
+    <span class="pk-no"><button id="pkm"${K.no < 2 ? ' disabled' : ''}>−</button><b>${K.no}番</b><button id="pkp"${K.no >= PACK_MAX ? ' disabled' : ''}>＋</button></span>
+    <button class="pri" id="pr" style="margin-left:auto">🖨 印刷する</button></div>
+    <div class="wrap" style="margin-top:8px"><span class="small">1ステップの問題数</span>
+      <span class="chips" style="margin:0">${PACK_N.map(n => `<button data-n="${n}" class="${n === K.n ? 'on' : ''}">${n}問（${Math.ceil(n / PACK_P)}ページ）</button>`).join('')}</span>${d.mix.length ? chk('mix', 'まぜて練習（1ページ）') : ''}${chk('sum', 'まとめ')}</div>
+    <div class="wrap"><div class="pk-info" id="pkInfo" style="width:100%">${stu ? `<b>全部で${nP + nM + nS}問 → ${pg}ページ、両面で${sheets}枚</b>　（${sumText}）` : `<b>講師用は${pg}ページ、両面で${sheets}枚</b>　（生徒用と同じ番号・同じ問題数で印刷）`}${pg % 2 ? '<br>最後の紙は、うら面が空きます' : ''}${same || !stu ? '' : '<br>作れる問題が少ないステップは、問題数が少なくなります'}
+      <div class="small">両面にするには：「印刷する」→ 開いた画面で「両面印刷（長辺とじ）」をえらぶ。番号を変えると、数字のちがう問題になります</div></div></div></div>
+    <div class="wrap"><div class="paper">${body}</div></div>`;
+  const again = () => { showPack(); window.scrollTo(0, 0); };
+  document.getElementById('back').onclick = goBack;
+  document.getElementById('pr').onclick = doPrint;
+  document.getElementById('pkm').onclick = () => { K.no--; again(); };
+  document.getElementById('pkp').onclick = () => { K.no++; again(); };
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { K.mode = b.dataset.m; again(); });
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { K.n = Number(b.dataset.n); store('jg_pkn', K.n); again(); });
+  document.querySelectorAll('[data-pk]').forEach(b => b.onchange = () => { K.on[b.dataset.pk] = b.checked; again(); });
 }
 function keyText(q) {
   if (q.type === 'choice') { const c = q.choices.find(x => x.letter === q.answer); return KANA[q.answer] + (c ? '　' + c.text : ''); }
