@@ -125,7 +125,11 @@
   .pk-ins { font-weight: bold; margin: 10px 0 0; font-size: 15px; }
   .pk .rgrid > div { min-height: 150px; } .pk.few .rgrid > div { min-height: 240px; } .pk.more .rgrid > div { min-height: 180px; } .pk.mix .rgrid > div { min-height: 180px; }
   .pk .rgrid > div { display: flex; flex-direction: column; } .pk .rgrid .ansline { margin-top: auto; }
-  .pk .rgrid .i { font-size: 12px; color: var(--sub); }
+  .pk .rgrid .i { font-size: 12px; color: var(--sub); clear: both; }
+  .pf { float: right; width: 128px; margin: 0 0 4px 8px; } .pf svg, .pk-three svg { display: block; width: 100%; height: auto; max-width: none; } .pf.big { float: none; width: 100%; max-width: 300px; margin: 0 auto 4px; }
+  .pk-hd { break-after: avoid; } .pk.p6 .rgrid > div { min-height: 250px; } .pk.p6:not(.more) .pf.big { max-width: 272px; } .pk.more.p6 .rgrid > div { min-height: 300px; } .pk.p8 .rgrid > div { min-height: 190px; } .pk.more.p8 .rgrid > div { min-height: 225px; } .pk.p4 .rgrid > div { min-height: 365px; } .pk.p4 .pk-ex { font-size: 14px; line-height: 1.5; } .pk.more.p4 .rgrid > div { min-height: 455px; } .pk.p4 .pf.big { max-width: 128px; margin-top: 8px; } .pk.p4 .rgrid { font-size: 13px; line-height: 1.42; } .pf svg, .pk-three svg { overflow: visible; }
+  .pk-bl { display: flex; flex-wrap: wrap; gap: 8px 12px; } .pk-bl span { flex: 1 1 28%; display: flex; align-items: flex-end; gap: 4px; } .pk-bl i { flex: 1; border-bottom: 1px solid var(--ink); height: 20px; }
+  .pk-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 14px; } .pk-three > div { break-inside: avoid; }
   .pk-info { background: #fff7e6; border: 1.5px solid #f0b34a; border-radius: 8px; padding: 6px 12px; margin-top: 8px; font-size: 14px; line-height: 1.6; } .pk-info b { font-size: 16px; }
   .pk-meas { position: absolute; left: -9999px; top: 0; width: 182mm; max-width: none; margin: 0; padding: 0; box-shadow: none; }
   .pk-no { display: inline-flex; align-items: center; gap: 6px; } .pk-no b { min-width: 4.2em; text-align: center; }
@@ -2062,31 +2066,449 @@ function stepPlanHtml(d) {
       <li>${s60 ? '【後半・25分】' : '【2コマ目・35分】'}</li>${sts.slice(half).map((st, i) => li(st, i + half)).join('')}<li>（${rest2}分）まとめの問題（${nq}問）：1問ずつ、先に「どのステップの解き方？」と聞いてから解かせる。${rest2 < 15 ? '2〜3問にしぼり、' : ''}終わらなかった問題は宿題か次の授業で</li>${s60 ? '' : '<li>【休憩・5分】</li>'}</ol>
     <div class="small">時間が足りないとき（2回に分ける案）：1回目＝ステップ${circ(1)}${cut > 1 ? '〜' + circ(cut) : ''}をゆっくり（練習10問まで）、2回目＝ステップ${circ(cut + 1)}${cut + 1 < sts.length ? '〜' + circ(sts.length) : ''}＋まとめの問題全部（説明・文章題もふくむ）</div></div></div>`;
 }
+// ▼80分プリントだけで使う単元（中1・中2、図と証明）。{ text, ans, miss, key（同じ文で図がちがうとき）, fig, afig（答えの図）, draw（図にかきこむ）, blanks（穴うめの記号の数） }
+const pkf = n => String(Math.round(n * 10) / 10);
+/** 点・線・文字の図。P＝{名前:[x,y]}、segs＝[[点,点,種類]]（種類 d＝点線、r＝答えの赤） */
+function pkFig(P, segs, o) {
+  o = o || {}; const ks = Object.keys(P), w = o.w || 170, h = o.h || 120, cx = ks.reduce((s, k) => s + P[k][0], 0) / ks.length, cy = ks.reduce((s, k) => s + P[k][1], 0) / ks.length;
+  const ln = ([a, b, t]) => { const p = typeof a === 'string' ? P[a] : a, q = typeof b === 'string' ? P[b] : b; return '<line x1="' + pkf(p[0]) + '" y1="' + pkf(p[1]) + '" x2="' + pkf(q[0]) + '" y2="' + pkf(q[1]) + '" stroke="' + (t === 'r' ? '#c00' : '#111') + '" stroke-width="' + (t === 'r' ? 1.8 : 1.3) + '"' + (t === 'd' ? ' stroke-dasharray="4 3"' : '') + '/>'; };
+  const lb = k => { if (/^_/.test(k)) return ''; const dx = P[k][0] - cx, dy = P[k][1] - cy, l = Math.hypot(dx, dy) || 1, at = (o.at || {})[k] || [dx / l * 10, dy / l * 10]; return '<text x="' + pkf(P[k][0] + at[0]) + '" y="' + pkf(P[k][1] + at[1] + 4) + '" font-size="12" text-anchor="middle" font-family="serif">' + k + '</text>'; };
+  const dot = k => '<circle cx="' + pkf(P[k][0]) + '" cy="' + pkf(P[k][1]) + '" r="1.8"/>';
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '">' + (o.pre || '') + segs.map(ln).join('') + (o.dots || []).map(dot).join('') + ks.map(lb).join('') + (o.post || '') + '</svg>';
+}
+// ---- 中1 図形の移動：方眼に図をかく ----
+const PK_GW = 14, PK_GH = 9;
+function pkGridFig(tris, o) {
+  o = o || {}; const c = 18, X = x => 8 + x * c, Y = y => 15 + y * c, W = PK_GW * c + 24, H = PK_GH * c + 20; let s = '';
+  for (let i = 0; i <= PK_GW; i++) s += '<line x1="' + X(i) + '" y1="' + Y(0) + '" x2="' + X(i) + '" y2="' + Y(PK_GH) + '" stroke="#bbb" stroke-width=".6"/>';
+  for (let i = 0; i <= PK_GH; i++) s += '<line x1="' + X(0) + '" y1="' + Y(i) + '" x2="' + X(PK_GW) + '" y2="' + Y(i) + '" stroke="#bbb" stroke-width=".6"/>';
+  if (o.line) { const v = o.line[0] === 'v', k = o.line[1]; s += '<line x1="' + (v ? X(k) : X(0)) + '" y1="' + (v ? Y(0) : Y(k)) + '" x2="' + (v ? X(k) : X(PK_GW)) + '" y2="' + (v ? Y(PK_GH) : Y(k)) + '" stroke="#1d4f9c" stroke-width="2"/><text x="' + (v ? X(k) - 3 : X(PK_GW) + 4) + '" y="' + (v ? Y(0) - 4 : Y(k) + 4) + '" font-size="13" fill="#1d4f9c">ℓ</text>'; }
+  if (o.O) s += '<circle cx="' + X(o.O[0]) + '" cy="' + Y(o.O[1]) + '" r="3" fill="#1d4f9c"/><text x="' + (X(o.O[0]) + 6) + '" y="' + (Y(o.O[1]) + 13) + '" font-size="13" fill="#1d4f9c">O</text>';
+  tris.forEach(([t, red]) => { const gx = (t[0][0] + t[1][0] + t[2][0]) / 3, gy = (t[0][1] + t[1][1] + t[2][1]) / 3, col = red ? '#c00' : '#111';
+    s += '<polygon points="' + t.map(p => X(p[0]) + ',' + Y(p[1])).join(' ') + '" fill="' + (red ? '#fde8e8' : '#e9eef5') + '" fill-opacity=".7" stroke="' + col + '" stroke-width="1.6"/>' +
+      t.map((p, i) => { const dx = p[0] - gx, dy = p[1] - gy, l = Math.hypot(dx, dy); return '<text x="' + pkf(X(p[0]) + dx / l * 10) + '" y="' + pkf(Y(p[1]) + dy / l * 10 + 4) + '" font-size="12" text-anchor="middle" fill="' + col + '" font-family="serif">' + 'ABC'[i] + (red || o.prime && t === tris[1][0] ? '\'' : '') + '</text>'; }).join(''); });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>';
+}
+const pkIn = t => t.every(p => p[0] >= 1 && p[0] <= PK_GW - 1 && p[1] >= 1 && p[1] <= PK_GH - 1);
+/** 3辺の長さがみんなちがう、方眼の上の三角形 */
+function pkTri(r) {
+  const x = ri(r, 1, 10), y = ri(r, 1, 5), t = [0, 1, 2].map(() => [x + ri(r, 0, 3), y + ri(r, 0, 3)]);
+  const d = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2, L = [d(t[0], t[1]), d(t[1], t[2]), d(t[2], t[0])];
+  const area = Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1]));
+  return area >= 3 && new Set(L).size === 3 && pkIn(t) ? t : null;
+}
+/** 2つの三角形の外わくが重ならない（図が見やすいように） */
+function pkApart(a, b) { const m = (t, i, f) => f(...t.map(p => p[i])); return [0, 1].some(i => m(a, i, Math.max) + 1 < m(b, i, Math.min) || m(b, i, Math.max) + 1 < m(a, i, Math.min)); }
+function pkMove(r, kind) {
+  const t = pkTri(r); if (!t) return null; let u, text, o = {}, name, miss;
+  if (kind === 0) {
+    const dx = rnz(r, -8, 8), dy = ri(r, -4, 4); u = t.map(p => [p[0] + dx, p[1] + dy]);
+    text = (dx > 0 ? '右' : '左') + 'へ' + Math.abs(dx) + (dy ? '、' + (dy > 0 ? '下' : '上') + 'へ' + Math.abs(dy) : ''); name = '平行移動';
+    miss = '三角形と三角形の「すき間」を数えてしまう → A から A\'、B から B\' と、点ごとに動かす';
+  } else if (kind === 1) {
+    const v = ri(r, 0, 1), k = v ? ri(r, 3, PK_GW - 3) : ri(r, 3, PK_GH - 3); u = t.map(p => v ? [2 * k - p[0], p[1]] : [p[0], 2 * k - p[1]]);
+    o.line = [v ? 'v' : 'h', k]; text = '直線 ℓ を対称の軸として対称移動'; name = '対称移動';
+    miss = '向きを変えずにずらしてしまう → ℓ までのますの数を数え、反対側に同じ数だけとる';
+  } else {
+    const O = [ri(r, 2, PK_GW - 2), ri(r, 2, PK_GH - 2)], a = ruiPick(r, kind === 3 ? [2] : [2, 2, 1, 3]);
+    u = t.map(p => { let x = p[0] - O[0], y = p[1] - O[1]; for (let i = 0; i < a; i++) [x, y] = [-y, x]; return [O[0] + x, O[1] + y]; });
+    o.O = O; text = '点 O を中心に ' + (a === 2 ? '180° 回転移動' : (a === 1 ? '右回り' : '左回り') + 'に 90° 回転移動'); name = '点対称移動（180°の回転移動）';
+    miss = 'O からのきょりが変わってしまう → O と点を結び、同じ長さを反対側（90°ならまわした側）にとる';
+  }
+  if (!pkIn(u) || !pkApart(t, u) || o.O && t.concat(u).some(p => Math.hypot(p[0] - o.O[0], p[1] - o.O[1]) < 1.5)) return null;
+  return { t: t, u: u, o: o, text: text, name: name, miss: miss, key: text + JSON.stringify([t, o]) };
+}
+const pkMoveDraw = kind => r => { const m = pkMove(r, kind); return m && { text: m.text, key: m.key, ans: '', miss: m.miss, fig: pkGridFig([[m.t, 0]], m.o), afig: pkGridFig([[m.t, 0], [m.u, 1]], m.o), draw: true, mv: m }; };
+function pkMoveName(r) {
+  const m = pkMove(r, ruiPick(r, [0, 1, 3])); if (!m) return null;
+  return { text: 'どの移動？', key: m.key, ans: m.name, miss: '形だけを見て決めてしまう → A、B、C のならぶ向きを見る。うら返っていれば対称移動、同じ向きでずれただけなら平行移動、さかさまなら点対称移動', fig: pkGridFig([[m.t, 0], [m.u, 0]], { prime: true }), mv: m };
+}
+// ---- 中1 基本の作図 ----
+const pkRot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const pkAt = (c, v, k) => [c[0] + v[0] * (k || 1), c[1] + v[1] * (k || 1)];
+const PK_B = { w: 260, h: 190 };
+function pkArc(c, rr, a0, a1) { const p = pkAt(c, [Math.cos(a0), Math.sin(a0)], rr), q = pkAt(c, [Math.cos(a1), Math.sin(a1)], rr); return '<path d="M' + pkf(p[0]) + ' ' + pkf(p[1]) + 'A' + pkf(rr) + ' ' + pkf(rr) + ' 0 0 1 ' + pkf(q[0]) + ' ' + pkf(q[1]) + '" fill="none" stroke="#c00" stroke-width="1" stroke-dasharray="3 2"/>'; }
+function pkDrawItem(text, P, segs, red, o, ans, miss) {
+  const b = Object.assign({}, PK_B, o);
+  return { text: text, key: text + JSON.stringify(P), ans: ans, miss: miss, draw: true, fig: pkFig(P, segs, b), afig: pkFig(P, segs.concat(red.map(s => [s[0], s[1], 'r'])), Object.assign({}, b, { post: (b.post || '') + (o.arcs || '') })) };
+}
+function pkPerpBis(r) {
+  const L = ri(r, 80, 130), a = ri(r, -35, 35) * Math.PI / 180, M = [130, 95], v = [Math.cos(a), Math.sin(a)], n = [-v[1], v[0]], mid = ri(r, 0, 2) === 0;
+  const P = { A: pkAt(M, v, -L / 2), B: pkAt(M, v, L / 2) }, R = L * 0.66, h = Math.sqrt(R * R - L * L / 4), th = Math.atan2(h, L / 2);
+  const arcs = [1, -1].map(s => pkArc(P.A, R, a + s * th - .2, a + s * th + .2) + pkArc(P.B, R, a + Math.PI + s * th - .2, a + Math.PI + s * th + .2)).join('');
+  return pkDrawItem(mid ? '線分 AB の中点 M' : '線分 AB の垂直二等分線', P, [['A', 'B']], [[pkAt(M, n, -h - 18), pkAt(M, n, h + 18)]], { arcs: arcs, dots: ['A', 'B'] }, mid ? '垂直二等分線と AB の交点が M' : 'A、B から同じ半径の円 → 2つの交点を結ぶ', 'A と B で、コンパスの開きを変えてしまう → 同じ開きのまま2つの円をかく');
+}
+function pkAngBis(r) {
+  const w = ri(r, 8, 27) * 5 * Math.PI / 180, b = -w / 2 + ri(r, -25, 25) * Math.PI / 180, c = b + w / 2, O = [130 - 70 * Math.cos(c), 95 - 70 * Math.sin(c)];
+  const u = [Math.cos(b), Math.sin(b)], v = [Math.cos(b + w), Math.sin(b + w)], P = { X: pkAt(O, u, 105), O: O, Y: pkAt(O, v, 105) };
+  if ([P.X, P.Y, P.O].some(p => p[0] < 14 || p[0] > 246 || p[1] < 14 || p[1] > 176)) return null;
+  const p = pkAt(O, u, 45), q = pkAt(O, v, 45), m = [Math.cos(c), Math.sin(c)], e = pkAt(O, m, 45 * Math.cos(w / 2) + Math.sqrt(Math.max(0, 50 * 50 - (45 * Math.sin(w / 2)) ** 2))), ar = k => { const t = Math.atan2(e[1] - k[1], e[0] - k[0]); return pkArc(k, 50, t - .25, t + .25); };
+  return pkDrawItem('∠XOY の二等分線', P, [['O', 'X'], ['O', 'Y']], [[O, pkAt(O, m, 125)]], { arcs: pkArc(O, 45, b - .08, b + w + .08) + ar(p) + ar(q), at: { O: [-10 * m[0], -10 * m[1]] } }, 'O を中心に円 → 2辺との交点から同じ半径の円 → 交点と O を結ぶ', '辺の長さのはしから円をかいてしまう → はじめに O から円をかき、2辺と交わった点を使う');
+}
+function pkPerp(r) {
+  const a = ri(r, -25, 25) * Math.PI / 180, v = [Math.cos(a), Math.sin(a)], n = [v[1], -v[0]], on = ri(r, 0, 1), up = ri(r, 0, 1) ? 1 : -1, d = on ? 0 : ri(r, 35, 60), c = pkAt(pkAt([130, 95], v, ri(r, -25, 25)), n, on ? 0 : -up * 28);
+  const p = pkAt(c, n, d * up), P = { P: p }, R = on ? 42 : d * 1.25, hw = on ? 42 : Math.sqrt(R * R - d * d), e1 = pkAt(c, v, -hw), e2 = pkAt(c, v, hw), q = pkAt(c, n, on ? 55 : -up * d), ar = k => { const t = Math.atan2(q[1] - k[1], q[0] - k[0]); return pkArc(k, Math.hypot(q[0] - k[0], q[1] - k[1]), t - .2, t + .2); };
+  const A = pkAt([130, 95], v, 0), base = on ? c : c, l1 = pkAt(base, v, -100), l2 = pkAt(base, v, 100);
+  if ([l1, l2, p].some(z => z[0] < 4 || z[0] > 256 || z[1] < 12 || z[1] > 178)) return null;
+  const tick = k => { const t = on ? (k === e1 ? a + Math.PI : a) : Math.atan2(k[1] - p[1], k[0] - p[0]); return pkArc(on ? c : p, R, t - .2, t + .2); };
+  return pkDrawItem(on ? '直線 ℓ 上の点 P を通る、ℓ の垂線' : '点 P を通る、直線 ℓ の垂線', P, [[l1, l2]], [[pkAt(c, n, 72), pkAt(c, n, -72)]].map(s => s), { arcs: tick(e1) + tick(e2) + ar(e1) + ar(e2), dots: ['P'], at: { P: on ? [0, 13] : [12, 0] }, post: '<text x="' + pkf(l2[0] - 4) + '" y="' + pkf(l2[1] - 6) + '" font-size="13">ℓ</text>' }, 'P から円 → ℓ との2つの交点から同じ半径の円 → その交点と P を結ぶ', '定規の角で直角をとってしまう → コンパスで ℓ の上に2つの点をとるところから始める');
+}
+function pkDrawUse(r) {
+  if (ri(r, 0, 1)) {
+    const O = [115 + ri(r, -8, 8), 95], R = ri(r, 36, 50), t = ri(r, 0, 23) * Math.PI / 12 + .1, T = pkAt(O, [Math.cos(t), Math.sin(t)], R), n = [-Math.sin(t), Math.cos(t)];
+    if (T[1] < 24 || T[1] > 166) return null;
+    return pkDrawItem('点 T を通る、円 O の接線', { O: O, T: T }, [], [[pkAt(T, n, -50), pkAt(T, n, 50)], [O, pkAt(O, [Math.cos(t), Math.sin(t)], R + 28)]], { pre: '<circle cx="' + pkf(O[0]) + '" cy="' + O[1] + '" r="' + R + '" fill="none" stroke="#111" stroke-width="1.3"/>', dots: ['O', 'T'], at: { O: [-9, 6], T: [12 * Math.cos(t) + 6, 12 * Math.sin(t)] } }, 'OT をのばし、T を通る OT の垂線をかく', 'T のあたりに目分量で線をひいてしまう → 接線は半径 OT に垂直');
+  }
+  const O = [130, 95], R = ri(r, 48, 64), q = [ri(r, 190, 235), ri(r, 265, 320), ri(r, 20, 75)].map(d => d * Math.PI / 180), P = {}; 'ABC'.split('').forEach((k, i) => { P[k] = pkAt(O, [Math.cos(q[i]), Math.sin(q[i])], R); });
+  const bis = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l = Math.hypot(m[0] - O[0], m[1] - O[1]) || 1, v = [(m[0] - O[0]) / l, (m[1] - O[1]) / l]; return [pkAt(m, v, 12), pkAt(O, v, -22)]; };
+  return pkDrawItem('3点 A、B、C を通る円の中心 O', P, [], [bis(P.A, P.B), bis(P.B, P.C)], { dots: ['A', 'B', 'C'], arcs: '<circle cx="130" cy="95" r="' + R + '" fill="none" stroke="#c00" stroke-dasharray="3 2"/><circle cx="130" cy="95" r="2.6" fill="#c00"/>' }, 'AB と BC の垂直二等分線の交点が O', '角の二等分線をかいてしまう → 3点から同じきょりの点なので、垂直二等分線を2本');
+}
+// ---- 中2 合同 ----
+const PK_TN = [['ABC', 'DEF'], ['PQR', 'STU'], ['ABC', 'PQR'], ['GHI', 'JKL'], ['DEF', 'GHI']];
+const pkSd = (t, i, j) => i < j ? t[i] + t[j] : t[j] + t[i], pkEqS = (n, i, j) => pkSd(n[0], i, j) + '＝' + pkSd(n[1], i, j), pkEqA = (n, i) => '∠' + n[0][i] + '＝∠' + n[1][i];
+const pkShuf = (r, a) => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+function pkCongPart(r) {
+  const n = ruiPick(r, PK_TN), [i, j, k] = pkShuf(r, [0, 1, 2]), a = ri(r, 4, 12), b = ri(r, 4, 12), B = ri(r, 7, 26) * 5, t = ri(r, 0, 3), h = '△' + n[0] + '≡△' + n[1] + ' で、';
+  if (a === b || B === 90) return null;
+  if (t === 3) { const A = ri(r, 6, 22) * 5; if (A + B > 150) return null; return { text: h + '∠' + n[0][i] + '＝' + A + '°、∠' + n[0][j] + '＝' + B + '° のとき、∠' + n[1][k], ans: 180 - A - B + '°', miss: '対応する角をまちがえる → ∠' + n[1][k] + ' に対応するのは ∠' + n[0][k] + '。180° から2つの角をひく' }; }
+  const g = pkSd(n[0], i, j) + '＝' + a + 'cm、' + pkSd(n[0], j, k) + '＝' + b + 'cm、∠' + n[0][j] + '＝' + B + '° のとき、';
+  return { text: h + g + (t === 0 ? pkSd(n[1], i, j) + ' の長さ' : t === 1 ? pkSd(n[1], j, k) + ' の長さ' : '∠' + n[1][j]), ans: t === 0 ? a + 'cm' : t === 1 ? b + 'cm' : B + '°', miss: '見た目の順で選んでしまう → △の文字のならび順が対応の順：' + n[0].split('').map((c, x) => c + '→' + n[1][x]).join('、') };
+}
+const PK_CG = ['ア', 'イ', 'ウ'];
+function pkCongCond(r) {
+  const n = ruiPick(r, PK_TN), [i, j, k] = pkShuf(r, [0, 1, 2]), t = ruiPick(r, [0, 1, 1, 2, 2, 3, 3, 4]);
+  const g = [[pkEqS(n, i, j), pkEqS(n, j, k), pkEqS(n, k, i)], [pkEqS(n, i, j), pkEqS(n, j, k), pkEqA(n, j)], [pkEqS(n, i, j), pkEqA(n, i), pkEqA(n, j)], [pkEqS(n, i, j), pkEqS(n, j, k), pkEqA(n, i)], [pkEqA(n, i), pkEqA(n, j), pkEqA(n, k)]][t];
+  return { text: '△' + n[0] + ' と △' + n[1] + '：' + g.join('、'), ans: t < 3 ? PK_CG[t] : '×', miss: t === 3 ? '2組の辺と1つの角なら何でもよいと考えてしまう → ∠' + n[0][i] + ' は2つの辺の「間の角」ではない' : t === 4 ? '角が3組等しければ合同と考えてしまう → 形は同じでも、大きさがちがうことがある' : '図をかかずに決めてしまう → 等しい辺と角に印をつけて、角が辺の間にあるかを見る' };
+}
+function pkCongNeed(r) {
+  const n = ruiPick(r, PK_TN), [i, j, k] = pkShuf(r, [0, 1, 2]), t = ri(r, 0, 4);
+  const q = [[[pkEqS(n, i, j), pkEqS(n, j, k)], '3組の辺', pkEqS(n, k, i)], [[pkEqS(n, i, j), pkEqS(n, j, k)], '2組の辺とその間の角', pkEqA(n, j)], [[pkEqS(n, i, j), pkEqA(n, j)], '2組の辺とその間の角', pkEqS(n, j, k)], [[pkEqS(n, i, j), pkEqA(n, i)], '1組の辺とその両端の角', pkEqA(n, j)], [[pkEqA(n, i), pkEqA(n, j)], '1組の辺とその両端の角', pkEqS(n, i, j)]][t];
+  return { text: '△' + n[0] + ' と △' + n[1] + '：' + q[0].join('、') + '。「' + q[1] + '」を使うには？', ans: q[2], miss: '条件に合わない辺や角を答えてしまう → 図に印をつけ、条件の言葉のとおりの場所を探す' };
+}
+const PK_LT = ['ABCDO', 'PQRSO', 'EFGHO', 'JKLNO', 'TUVWO', 'DEFGO', 'BCDEO', 'GHJKO'];
+const PK_SSS = '3組の辺', PK_SAS = '2組の辺とその間の角', PK_ASA = '1組の辺とその両端の角', PK_RHA = '斜辺と1つの鋭角', PK_RHS = '斜辺と他の1辺';
+/** 証明の穴うめ。s の a〜e、m を文字に置きかえる。{…} が穴 */
+function pkProof(r, list) {
+  const t = ruiPick(r, list), L = ruiPick(r, PK_LT), mp = { a: L[0], b: L[1], c: L[2], d: L[3], e: t.ft ? String.fromCharCode(L.charCodeAt(3) + 1) : L[4], m: 'M', h: /H/.test(L.slice(0, 3)) ? 'M' : 'H', p: L[0] === 'P' ? 'H' : 'P' };
+  const sub = s => s.replace(/<([a-z]+)>/g, (x, w) => w.split('').map(c => mp[c]).join('')), an = [];
+  const text = sub(t.s).replace(/\{([^}]+)\}/g, (x, w) => { an.push(w); return '（　' + 'アイウエオカ'[an.length - 1] + '　）'; }), P = {};
+  Object.keys(t.P).forEach(k => { P[mp[k]] = t.P[k]; }); const at = {}; Object.keys(t.at || {}).forEach(k => { at[mp[k]] = t.at[k]; });
+  return { text: text, ans: an.map((w, i) => 'アイウエオカ'[i] + '：' + w).join('　'), blanks: an.length, miss: t.miss, fig: pkFig(P, t.g.map(([x, y, z]) => [mp[x], mp[y], z]), { at: at, w: 170, h: 125, post: t.post }) };
+}
+const pkRt = (x, y, a, b) => '<path d="M' + pkf(x + a[0] * 7) + ' ' + pkf(y + a[1] * 7) + 'l' + pkf(b[0] * 7) + ' ' + pkf(b[1] * 7) + 'L' + pkf(x + b[0] * 7) + ' ' + pkf(y + b[1] * 7) + '" fill="none" stroke="#111" stroke-width="1"/>';
+const PK_PF = [
+  { s: '【仮定】線分 <ab> と <cd> が点 <e> で交わり、<ae>＝<be>、<ce>＝<de>\n【証明】△<aec> と △<bed> で、\n仮定より <ae>＝{<be>}…①　<ce>＝{<de>}…②\n{対頂角} は等しいから ∠<aec>＝∠{<bed>}…③\n①②③より、{' + PK_SAS + '} がそれぞれ等しいから　△<aec>≡△<bed>', P: { a: [25, 25], b: [145, 100], c: [30, 100], d: [140, 25], e: [85, 62.5] }, at: { e: [0, -11] }, g: [['a', 'b'], ['c', 'd'], ['a', 'c'], ['b', 'd']], miss: '対頂角を「仮定」と書いてしまう → 図からわかることは、理由（対頂角は等しい）を書く' },
+  { s: '【仮定】線分 <ab> と <cd> が点 <e> で交わり、<ac>∥<db>、<ae>＝<be>\n【証明】△<aec> と △<bed> で、\n仮定より <ae>＝{<be>}…①\n平行線の {錯角} は等しいから ∠<eac>＝∠{<ebd>}…②\n{対頂角} は等しいから ∠<aec>＝∠<bed>…③\n①②③より、{' + PK_ASA + '} がそれぞれ等しいから　△<aec>≡△<bed>', P: { a: [25, 25], b: [145, 100], c: [30, 100], d: [140, 25], e: [85, 62.5] }, at: { e: [0, -11] }, g: [['a', 'b'], ['c', 'd'], ['a', 'c'], ['b', 'd']], miss: '同位角と書いてしまう → 平行線の内側で、ななめ向かいの角は錯角' },
+  { s: '【仮定】<ab>＝<ac>、点 <m> は辺 <bc> の中点\n【証明】△<abm> と △<acm> で、\n仮定より <ab>＝{<ac>}…①　<bm>＝{<cm>}…②\n共通な辺だから <am>＝{<am>}…③\n①②③より、{' + PK_SSS + '} がそれぞれ等しいから　△<abm>≡△<acm>', P: { a: [85, 18], b: [30, 102], c: [140, 102], m: [85, 102] }, at: { m: [0, 12] }, g: [['a', 'b'], ['a', 'c'], ['b', 'c'], ['a', 'm']], miss: '共通な辺を書きわすれる → 2つの三角形が重なっている辺は、それだけで等しい' },
+  { s: '【仮定】<ab>＝<ad>、∠<bac>＝∠<dac>\n【証明】△<abc> と △<adc> で、\n仮定より <ab>＝{<ad>}…①　∠<bac>＝∠{<dac>}…②\n{共通} な辺だから <ac>＝<ac>…③\n①②③より、{' + PK_SAS + '} がそれぞれ等しいから　△<abc>≡△<adc>', P: { a: [22, 62], b: [80, 18], c: [150, 62], d: [80, 106] }, g: [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'a'], ['a', 'c']], miss: '「1組の辺とその両端の角」と取りちがえる → 等しい辺が2組、角が1組なので「2組の辺とその間の角」' },
+  { s: '【仮定】四角形 <abcd> で、<ab>＝<cd>、<ab>∥<cd>\n【証明】△<abc> と △<cda> で、\n仮定より <ab>＝{<cd>}…①\n{共通} な辺だから <ac>＝<ca>…②\n平行線の {錯角} は等しいから ∠<bac>＝∠{<dca>}…③\n①②③より、{' + PK_SAS + '} がそれぞれ等しいから　△<abc>≡△<cda>', P: { a: [45, 22], b: [22, 104], c: [125, 104], d: [148, 22] }, g: [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'a'], ['a', 'c']], miss: '対応の順番をまちがえる → △の文字は、等しい角の順にそろえて書く' }
+];
+const PK_PFR = [
+  { s: '【仮定】∠<bac> の二等分線上の点 <p> から、<ab>、<ac> に垂線 <pb>、<pc> をひく\n【証明】△<abp> と △<acp> で、\n仮定より ∠<abp>＝∠{<acp>}＝90°…①\n∠<bap>＝∠{<cap>}…②\n{共通} な辺だから <ap>＝<ap>…③\n①②③より、直角三角形の {' + PK_RHA + '} がそれぞれ等しいから　△<abp>≡△<acp>', P: { a: [20, 62], b: [108, 24], c: [108, 100], p: [124.4, 62] }, at: { p: [11, 0] }, g: [['a', 'b'], ['a', 'c'], ['a', 'p'], ['p', 'b'], ['p', 'c']], miss: '斜辺を書きわすれる → 直角三角形の条件は、まず「直角」と「斜辺」が等しいことを書く' },
+  { s: '【仮定】<ab>＝<ac>、<ah>⊥<bc>\n【証明】△<abh> と △<ach> で、\n仮定より ∠<ahb>＝∠{<ahc>}＝90°…①\n<ab>＝{<ac>}…②\n{共通} な辺だから <ah>＝<ah>…③\n①②③より、直角三角形の {' + PK_RHS + '} がそれぞれ等しいから　△<abh>≡△<ach>', P: { a: [85, 18], b: [30, 102], c: [140, 102], h: [85, 102] }, at: { h: [0, 12] }, post: pkRt(85, 102, [1, 0], [0, -1]), g: [['a', 'b'], ['a', 'c'], ['b', 'c'], ['a', 'h']], miss: '「2組の辺とその間の角」と書いてしまう → 直角の向かい側の辺（斜辺）が等しいので、直角三角形の条件を使う' },
+  { ft: 1, s: '【仮定】<ab>＝<ac>、<cd>⊥<ab>、<be>⊥<ac>\n【証明】△<dbc> と △<ecb> で、\n仮定より ∠<cdb>＝∠{<bec>}＝90°…①\n共通な辺だから <bc>＝{<cb>}…②\n二等辺三角形の {底角} は等しいから ∠<dbc>＝∠{<ecb>}…③\n①②③より、直角三角形の {' + PK_RHA + '} がそれぞれ等しいから　△<dbc>≡△<ecb>', P: { a: [85, 14], b: [25, 104], c: [145, 104], d: [61.9, 48.6], e: [108.1, 48.6] }, at: { d: [-10, -4], e: [10, -4] }, g: [['a', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd'], ['b', 'e']], miss: '重なった三角形を見分けられない → 2つの三角形を、別々にかき出してみる' },
+  { ft: 1, s: '【仮定】点 <m> は辺 <bc> の中点、<md>⊥<ab>、<me>⊥<ac>、<md>＝<me>\n【証明】△<dbm> と △<ecm> で、\n仮定より ∠<bdm>＝∠{<cem>}＝90°…①\n<bm>＝{<cm>}…②　<md>＝{<me>}…③\n①②③より、直角三角形の {' + PK_RHS + '} がそれぞれ等しいから　△<dbm>≡△<ecm>', P: { a: [85, 14], b: [25, 104], c: [145, 104], m: [85, 104], d: [43.5, 76.3], e: [126.5, 76.3] }, at: { m: [0, 12], d: [-10, -4], e: [10, -4] }, g: [['a', 'b'], ['a', 'c'], ['b', 'c'], ['m', 'd'], ['m', 'e']], miss: '斜辺をまちがえる → 斜辺は、いつも直角の向かい側にある辺' }
+];
+const pkPf = r => pkProof(r, PK_PF), pkPfR = r => pkProof(r, PK_PFR);
+function pkRtPart(r) {
+  const n = ruiPick(r, PK_TN), [i, j, k] = pkShuf(r, [0, 1, 2]), a = ri(r, 12, 78), t = ri(r, 0, 2);
+  if (a === 45) return null;
+  if (t === 0) { const s = [i, j].sort(); return { text: '∠' + n[0][k] + '＝90° の直角三角形 ' + n[0] + ' の斜辺', ans: '辺 ' + pkSd(n[0], s[0], s[1]), miss: 'ななめに見える辺を選んでしまう → 斜辺は、直角 ∠' + n[0][k] + ' の向かい側の辺' }; }
+  if (t === 1) return { text: '直角三角形 ' + n[0] + ' で、∠' + n[0][k] + '＝90°、∠' + n[0][i] + '＝' + a + '° のとき、∠' + n[0][j], ans: 90 - a + '°', miss: '180° から1つだけひいてしまう → 直角があるので、残りの2つの角の和は 90°' };
+  return { text: '△' + n[0] + '≡△' + n[1] + ' で、∠' + n[0][k] + '＝90°、∠' + n[0][i] + '＝' + a + '° のとき、∠' + n[1][j], ans: 90 - a + '°', miss: '対応をまちがえる → ∠' + n[1][j] + ' に対応するのは ∠' + n[0][j] + '。90°−' + a + '°' };
+}
+function pkRtCond(r) {
+  const n = ruiPick(r, PK_TN), [i, j, k] = pkShuf(r, [0, 1, 2]), t = ruiPick(r, [0, 0, 1, 1, 2, 3, 4]), R = '∠' + n[0][k] + '＝∠' + n[1][k] + '＝90°';
+  const g = [[pkEqS(n, i, j), pkEqA(n, i)], [pkEqS(n, i, j), pkEqS(n, j, k)], [pkEqS(n, i, k), pkEqS(n, j, k)], [pkEqS(n, i, k), pkEqA(n, i)], [pkEqA(n, i), pkEqA(n, j)]][t];
+  return { text: '△' + n[0] + ' と △' + n[1] + '：' + R + '、' + g.join('、'), ans: ['ア', 'イ', 'ウ', 'エ', '×'][t], miss: t < 2 ? '斜辺がどれかを確かめずに決めてしまう → 直角 ∠' + n[0][k] + ' の向かい側 ' + pkSd(n[0], i, j) + ' が斜辺' : t === 4 ? '角だけで合同と考えてしまう → 辺が1つも等しいとわかっていない' : '斜辺の条件を使ってしまう → 等しいのは斜辺ではないので、ふつうの合同条件を使う' };
+}
+function pkRtNeed(r) {
+  const n = ruiPick(r, PK_TN), [i, j, k] = pkShuf(r, [0, 1, 2]), t = ri(r, 0, 3), R = '∠' + n[0][k] + '＝∠' + n[1][k] + '＝90°', hy = pkEqS(n, i, j);
+  const q = [[hy, PK_RHA, pkEqA(n, i) + '（または ' + pkEqA(n, j) + '）'], [hy, PK_RHS, pkEqS(n, i, k) + '（または ' + pkEqS(n, j, k) + '）'], [pkEqA(n, i), PK_RHA, hy], [pkEqS(n, j, k), PK_RHS, hy]][t];
+  return { text: '△' + n[0] + ' と △' + n[1] + '：' + R + '、' + q[0] + '。「' + q[1] + '」を使うには？', ans: q[2], miss: '直角をはさむ辺を斜辺と考えてしまう → 斜辺は直角の向かい側：' + pkSd(n[0], i, j) };
+}
+// ---- 円・おうぎ形・多角形（数を増やした版）----
+const pkPi = n => (n === 1 ? '' : n) + 'π', pkGcd = (a, b) => b ? pkGcd(b, a % b) : Math.abs(a);
+const pkFr = (a, b) => { const g = pkGcd(a, b); a /= g; b /= g; return b === 1 ? String(a) : a + '/' + b; };
+function pkCircle(r) {
+  const a = ri(r, 2, 20), t = ri(r, 0, 3), d = t > 1, h = (d ? '直径 ' + 2 * a : '半径 ' + a) + ' cm の円の';
+  return t % 2 ? { text: h + '周の長さ', ans: 2 * a + 'π cm', miss: '半径×π としてしまう → 円周＝直径×π＝' + 2 * a + '×π' } : { text: h + '面積', ans: a * a + 'π cm²', miss: (d ? '直径のまま計算してしまう → 半径は ' + a + ' cm。' : '2をかけてしまう → ') + '面積＝半径×半径×π＝' + a + '×' + a + '×π' };
+}
+const PK_CA = [30, 36, 40, 45, 60, 72, 80, 90, 108, 120, 135, 144, 150, 160, 180, 210, 216, 225, 240, 270, 288, 300, 315, 330];
+function pkArcL(r) { const a = ri(r, 2, 24), c = ruiPick(r, PK_CA), l = 2 * a * c / 360; if (l % 1) return null; return { text: '半径 ' + a + ' cm、中心角 ' + c + '° のおうぎ形の弧の長さ', ans: pkPi(l) + ' cm', miss: '円周のまま答えてしまう → 円周 ' + 2 * a + 'π の ' + pkFr(c, 360) + '（' + c + '°÷360°）で ' + pkPi(l) + ' cm' }; }
+function pkSecA(r) { const a = ri(r, 2, 18), c = ruiPick(r, PK_CA), m = a * a * c / 360; if (m % 1) return null; return { text: '半径 ' + a + ' cm、中心角 ' + c + '° のおうぎ形の面積', ans: pkPi(m) + ' cm²', miss: '円の周を使ってしまう → 円の面積 ' + a * a + 'π の ' + pkFr(c, 360) + '（' + c + '°÷360°）で ' + pkPi(m) + ' cm²' }; }
+function pkPoly(r) { const n = ri(r, 4, 24), t = ri(r, 0, 1), nm = n === 4 ? '四角形' : n + '角形'; return t ? { text: nm + 'の内角の和', ans: 180 * (n - 2) + '°', miss: '180°×' + n + ' としてしまう → 三角形は ' + n + '−2 個なので 180°×' + (n - 2) } : { text: '内角の和が ' + 180 * (n - 2) + '° になる多角形', ans: nm, miss: '180 でわった数を答えてしまう → ' + 180 * (n - 2) + '÷180＝' + (n - 2) + ' は三角形の数。2をたして ' + n }; }
+function pkReg(r) {
+  const n = ruiPick(r, [5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36]), e = 360 / n, t = ri(r, 0, 3), m = '外角の和は360°。1つの外角は 360°÷' + n + '＝' + e + '°、内角は 180°−' + e + '°＝' + (180 - e) + '°';
+  return [{ text: '正' + n + '角形の1つの外角', ans: e + '°', miss: '内角を答えてしまう → ' + m }, { text: '正' + n + '角形の1つの内角', ans: 180 - e + '°', miss: '外角を答えてしまう → ' + m }, { text: '1つの外角が ' + e + '° の正多角形', ans: '正' + n + '角形', miss: '180 でわってしまう → 360÷' + e + '＝' + n }, { text: '1つの内角が ' + (180 - e) + '° の正多角形', ans: '正' + n + '角形', miss: '360 を内角でわってしまう → まず外角 180°−' + (180 - e) + '°＝' + e + '°、360÷' + e + '＝' + n }][t];
+}
+// ---- 中3 ----
+/** √n を c√k に直す */
+function pkSq(n) { let c = 1; for (let p = 2; p * p <= n; p++) while (n % (p * p) === 0) { n /= p * p; c *= p; } return [c, n]; }
+const pkRtS = n => { const [c, k] = pkSq(n); return k === 1 ? String(c) : (c === 1 ? '' : c) + '√' + k; };
+const pkMix = list => r => ruiPick(r, list)(r);
+// 相似
+const PK_DE = pkFig({ A: [80, 14], B: [20, 104], C: [150, 104], D: [44, 68], E: [122, 68] }, [['A', 'B'], ['A', 'C'], ['B', 'C'], ['D', 'E']], { at: { D: [-10, 0], E: [10, 0] } });
+function pkSimDE(r) {
+  const p = ri(r, 2, 9), q = ri(r, 1, 8), k = ri(r, 1, 4), t = ri(r, 0, 3), m = k + ri(r, 1, 2); if (p === q) return null;
+  const h = 'DE∥BC。', AD = 'AD＝' + p + 'cm、', DB = 'DB＝' + q + 'cm、', AB = 'AB＝' + (p + q) + 'cm、';
+  const x = [[AD + DB + 'DE＝' + p * k + 'cm のとき、BC', (p + q) * k, '下の線分の比（AD：DB）を使ってしまう → DE：BC＝AD：AB＝' + p + '：' + (p + q)],
+    [AD + AB + 'BC＝' + (p + q) * k + 'cm のとき、DE', p * k, 'DB を使ってしまう → DE：BC＝AD：AB＝' + p + '：' + (p + q)],
+    [AD + DB + 'AE＝' + p * k + 'cm のとき、EC', q * k, '全体の AC を答えてしまう → AE：EC＝AD：DB＝' + p + '：' + q],
+    [AD + AB + 'AE＝' + p * m + 'cm のとき、AC', (p + q) * m, 'EC を答えてしまう → AE：AC＝AD：AB＝' + p + '：' + (p + q)]][t];
+  if (x[1] > 40) return null;
+  return { text: h + x[0], ans: x[1] + 'cm', miss: x[2], fig: PK_DE };
+}
+const PK_3L = pkFig({ _a: [10, 20] }, [[[10, 20], [158, 20]], [[10, 62], [158, 62]], [[10, 106], [158, 106]], [[55, 8], [35, 116]], [[95, 8], [140, 116]]], { post: '<text x="161" y="24" font-size="12">ℓ</text><text x="160" y="66" font-size="12">m</text><text x="160" y="110" font-size="12">n</text><text x="34" y="45" font-size="12">a</text><text x="26" y="88" font-size="12">b</text><text x="116" y="45" font-size="12">c</text><text x="135" y="88" font-size="12">d</text>' });
+function pkSim3(r) {
+  const a = ri(r, 2, 9), b = ri(r, 2, 9), g = pkGcd(a, b), k = ri(r, 1, 5), c = a / g * k, d = b / g * k, t = ri(r, 0, 1);
+  if (a === b || a === c || c > 24 || d > 24) return null;
+  return { text: 'ℓ∥m∥n。a＝' + a + 'cm、b＝' + b + 'cm、' + (t ? 'd＝' + d + 'cm のとき、c' : 'c＝' + c + 'cm のとき、d'), ans: (t ? c : d) + 'cm', miss: '比の順番を逆にしてしまう → a：b＝c：d＝' + a / g + '：' + b / g, fig: PK_3L };
+}
+function pkSimMid(r) {
+  const t = ri(r, 0, 2), m = ri(r, 3, 24);
+  if (t === 0) return { text: '△ABC で、AB、AC の中点を M、N とする。BC＝' + m + 'cm のとき、MN', ans: m / 2 + 'cm', miss: 'BC と同じ長さと考えてしまう → 中点を結ぶ線分は、底辺の半分：' + m + '÷2' };
+  if (t === 1) return { text: '△ABC で、AB、AC の中点を M、N とする。MN＝' + m + 'cm のとき、BC', ans: 2 * m + 'cm', miss: '半分にしてしまう → BC は MN の2倍：' + m + '×2' };
+  const a = ri(r, 4, 12), b = ri(r, 4, 12), c = ri(r, 4, 12); if (a > b || b > c || a + b <= c) return null;
+  return { text: '3辺が ' + a + 'cm、' + b + 'cm、' + c + 'cm の三角形で、各辺の中点を結んでできる三角形の周の長さ', ans: (a + b + c) / 2 + 'cm', miss: 'もとの三角形の周を答えてしまう → どの辺も半分になるので (' + a + '＋' + b + '＋' + c + ')÷2' };
+}
+function pkSimArea(r) {
+  const p = ri(r, 1, 6), q = ri(r, 2, 8), k = ri(r, 1, 6), t = ri(r, 0, 2); if (p >= q || pkGcd(p, q) > 1) return null;
+  const h = '相似比が ' + p + '：' + q + ' の2つの図形', m = '相似比のままで計算してしまう → 面積比は相似比の2乗：' + p * p + '：' + q * q;
+  if (t === 0) return { text: h + 'の面積比', ans: p * p + '：' + q * q, miss: m };
+  return t === 1 ? { text: h + 'で、小さいほうの面積が ' + p * p * k + 'cm² のとき、大きいほうの面積', ans: q * q * k + 'cm²', miss: m } : { text: h + 'で、大きいほうの面積が ' + q * q * k + 'cm² のとき、小さいほうの面積', ans: p * p * k + 'cm²', miss: m };
+}
+function pkSimVol(r) {
+  const p = ri(r, 1, 4), q = ri(r, 2, 5), k = ri(r, 1, 6), t = ri(r, 0, 3); if (p >= q || pkGcd(p, q) > 1) return null;
+  const h = '相似比が ' + p + '：' + q + ' の2つの立体', m = '面積比（2乗）を使ってしまう → 体積比は相似比の3乗：' + p ** 3 + '：' + q ** 3;
+  if (t === 0) return { text: h + 'の体積比', ans: p ** 3 + '：' + q ** 3, miss: m };
+  if (t === 1) return { text: h + 'の表面積の比', ans: p * p + '：' + q * q, miss: '3乗してしまう → 表面積は「面積」なので2乗' };
+  return t === 2 ? { text: h + 'で、小さいほうの体積が ' + p ** 3 * k + 'cm³ のとき、大きいほうの体積', ans: q ** 3 * k + 'cm³', miss: m } : { text: h + 'で、大きいほうの体積が ' + q ** 3 * k + 'cm³ のとき、小さいほうの体積', ans: p ** 3 * k + 'cm³', miss: m };
+}
+// 円周角・三平方
+function pkCirc(r) {
+  const a = ri(r, 4, 34) * 5, b = ri(r, 10, 80), t = ri(r, 0, 2);
+  if (t === 2) return b === 45 ? null : { text: '線分 AB を直径とする円の周上に点 C がある。∠CAB＝' + b + '° のとき、∠ABC', ans: 90 - b + '°', miss: '∠ACB＝90° に気づかない → 直径に対する円周角は 90°。90°−' + b + '°' };
+  return t ? { text: '中心角 ∠AOB＝' + a + '° のとき、同じ弧 AB に対する円周角', ans: a / 2 + '°', miss: '中心角と同じと考えてしまう → 円周角は中心角の半分' } : { text: '弧 AB に対する円周角が ' + b + '° のとき、中心角 ∠AOB', ans: 2 * b + '°', miss: '半分にしてしまう → 中心角は円周角の2倍' };
+}
+function pkPyH(r) { const a = ri(r, 1, 12), b = ri(r, 1, 15), n = a * a + b * b; if (a > b || pkSq(n)[1] > 100) return null; return { text: '直角をはさむ2辺が ' + a + 'cm、' + b + 'cm の直角三角形の、斜辺の長さ', ans: pkRtS(n) + 'cm', miss: '2乗したままで終わる → ' + a * a + '＋' + b * b + '＝' + n + ' は斜辺の2乗。√をつける' }; }
+function pkPyL(r) { const a = ri(r, 1, 12), c = ri(r, 2, 17), n = c * c - a * a; if (a >= c || pkSq(n)[1] > 60) return null; return { text: '斜辺が ' + c + 'cm、ほかの1辺が ' + a + 'cm の直角三角形の、残りの辺の長さ', ans: pkRtS(n) + 'cm', miss: '斜辺もたしてしまう → 斜辺の2乗からひく：' + c * c + '−' + a * a + '＝' + n }; }
+function pkPySp(r) {
+  const a = ri(r, 1, 12), t = ri(r, 0, 5), s3 = n => (n === 1 ? '' : n) + '√3', s2 = n => (n === 1 ? '' : n) + '√2';
+  return [{ text: '1辺が ' + 2 * a + 'cm の正三角形の高さ', ans: s3(a) + 'cm', miss: '1辺の半分を答えてしまう → 1：2：√3 で、高さは半分の√3倍' },
+    { text: '1辺が ' + 2 * a + 'cm の正三角形の面積', ans: s3(a * a) + 'cm²', miss: '÷2 をわすれる → ' + 2 * a + '×' + s3(a) + '÷2' },
+    { text: '1辺が ' + a + 'cm の正方形の対角線の長さ', ans: s2(a) + 'cm', miss: '2倍にしてしまう → 1：1：√2 で、対角線は1辺の√2倍' },
+    { text: '斜辺が ' + 2 * a + 'cm の直角二等辺三角形の、等しい辺の長さ', ans: s2(a) + 'cm', miss: '斜辺の半分にしてしまう → ' + 2 * a + '÷√2＝' + s2(a) },
+    { text: '30°、60°、90° の直角三角形で、いちばん短い辺が ' + a + 'cm のとき、斜辺', ans: 2 * a + 'cm', miss: '√3倍してしまう → 1：2：√3 で、いちばん長い辺（斜辺）が 2' },
+    { text: '30°、60°、90° の直角三角形で、斜辺が ' + 2 * a + 'cm のとき、60° の向かい側の辺', ans: s3(a) + 'cm', miss: '30° の向かい側（' + a + 'cm）を答えてしまう → 60° の向かい側は √3 のところ' }][t];
+}
+function pkPyD(r) { const x = ri(r, -5, 4), y = ri(r, -5, 4), u = ri(r, -4, 8), v = ri(r, -4, 8), n = (u - x) ** 2 + (v - y) ** 2; if (u <= x || v === y || pkSq(n)[1] > 60) return null; return { text: '2点 (' + ruiNum(x) + ', ' + ruiNum(y) + ')、(' + ruiNum(u) + ', ' + ruiNum(v) + ') の間の距離', ans: pkRtS(n), miss: '座標をひくときに符号をまちがえる → 横 ' + (u - x) + '、縦 ' + Math.abs(v - y) + ' の直角三角形の斜辺' }; }
+function pkPyB(r) { const a = ri(r, 1, 9), b = ri(r, 1, 9), c = ri(r, 1, 12), n = a * a + b * b + c * c; if (a > b || pkSq(n)[1] > 80) return null; return { text: '縦 ' + a + 'cm、横 ' + b + 'cm、高さ ' + c + 'cm の直方体の対角線の長さ', ans: pkRtS(n) + 'cm', miss: '面の対角線で終わってしまう → √(縦²＋横²＋高さ²)＝√(' + a * a + '＋' + b * b + '＋' + c * c + ')' }; }
+// 空間図形
+function pkVolP(r) {
+  const a = ri(r, 2, 9), b = ri(r, 2, 9), h = ri(r, 2, 12), t = ri(r, 0, 3);
+  if (t === 0) return { text: '底面の半径 ' + a + 'cm、高さ ' + h + 'cm の円柱の体積', ans: pkPi(a * a * h) + ' cm³', miss: '半径を2乗しない → 底面積は ' + a + '×' + a + '×π' };
+  if (t === 1) return { text: '底面の直径 ' + 2 * a + 'cm、高さ ' + h + 'cm の円柱の体積', ans: pkPi(a * a * h) + ' cm³', miss: '直径のまま計算してしまう → 半径は ' + a + 'cm' };
+  if (t === 2) { if (a * b % 2) return null; return { text: '底面が、直角をはさむ2辺 ' + a + 'cm、' + b + 'cm の直角三角形で、高さ ' + h + 'cm の三角柱の体積', ans: a * b * h / 2 + ' cm³', miss: '底面の三角形の ÷2 をわすれる → 底面積は ' + a + '×' + b + '÷2' }; }
+  return { text: '1辺 ' + a + 'cm の正方形を底面とする、高さ ' + h + 'cm の正四角柱の体積', ans: a * a * h + ' cm³', miss: '1辺×高さで終わってしまう → 底面積 ' + a + '×' + a + ' に高さをかける' };
+}
+function pkVolC(r) {
+  const a = ri(r, 1, 9), h = ri(r, 2, 15), t = ri(r, 0, 2), m = '÷3 をわすれる → 錐の体積は、柱の 1/3';
+  if (t === 2) { const T = ruiPick(r, [[3, 4, 5], [6, 8, 10], [8, 6, 10], [9, 12, 15], [12, 5, 13], [12, 9, 15]]), v = T[0] * T[0] * T[1] / 3; return { text: '底面の半径 ' + T[0] + 'cm、母線 ' + T[2] + 'cm の円錐の体積', ans: pkPi(v) + ' cm³', miss: '母線を高さとして使ってしまう → 高さは √(' + T[2] + '²−' + T[0] + '²)＝' + T[1] + 'cm' }; }
+  if (a * a * h % 3) return null;
+  return t ? { text: '底面の半径 ' + a + 'cm、高さ ' + h + 'cm の円錐の体積', ans: pkPi(a * a * h / 3) + ' cm³', miss: m } : { text: '1辺 ' + a + 'cm の正方形を底面とする、高さ ' + h + 'cm の正四角錐の体積', ans: a * a * h / 3 + ' cm³', miss: m };
+}
+function pkBall(r) {
+  const a = ri(r, 1, 12), t = ri(r, 0, 3), v = pkFr(4 * a ** 3, 3), V = v + (v.includes('/') ? ' π' : 'π');
+  return [{ text: '半径 ' + a + 'cm の球の体積', ans: V + ' cm³', miss: '表面積の式と取りちがえる → 体積は 4/3 ×π×半径³' }, { text: '半径 ' + a + 'cm の球の表面積', ans: pkPi(4 * a * a) + ' cm²', miss: '体積の式と取りちがえる → 表面積は 4×π×半径²' }, { text: '直径 ' + 2 * a + 'cm の球の体積', ans: V + ' cm³', miss: '直径のまま計算してしまう → 半径は ' + a + 'cm' }, { text: '直径 ' + 2 * a + 'cm の球の表面積', ans: pkPi(4 * a * a) + ' cm²', miss: '直径のまま計算してしまう → 半径は ' + a + 'cm' }][t];
+}
+function pkSurf(r) {
+  const a = ri(r, 1, 8), b = ri(r, 2, 12), c = ri(r, 2, 9), t = ri(r, 0, 2);
+  if (t === 0) return { text: '底面の半径 ' + a + 'cm、高さ ' + b + 'cm の円柱の表面積', ans: pkPi(2 * a * a + 2 * a * b) + ' cm²', miss: '底面を1つしか数えない → 底面2つ ' + pkPi(2 * a * a) + ' と側面 ' + pkPi(2 * a * b) };
+  if (t === 1) { if (b <= a) return null; return { text: '底面の半径 ' + a + 'cm、母線 ' + b + 'cm の円錐の表面積', ans: pkPi(a * a + a * b) + ' cm²', miss: '底面をたしわすれる → 底面 ' + pkPi(a * a) + ' と側面（π×半径×母線）' + pkPi(a * b) }; }
+  if (a > c) return null; return { text: '縦 ' + a + 'cm、横 ' + c + 'cm、高さ ' + b + 'cm の直方体の表面積', ans: 2 * (a * c + c * b + a * b) + ' cm²', miss: '3つの面だけで終わってしまう → 同じ面が2つずつあるので2倍' };
+}
+function pkConeA(r) { const a = ri(r, 1, 10), l = ri(r, 2, 24), c = 360 * a / l, t = ri(r, 0, 1); if (a >= l || c % 1) return null; return t ? { text: '底面の半径 ' + a + 'cm、母線 ' + l + 'cm の円錐の、側面のおうぎ形の中心角', ans: c + '°', miss: '比を逆にしてしまう → 中心角＝360°×半径÷母線＝360°×' + a + '÷' + l } : { text: '母線 ' + l + 'cm の円錐で、側面のおうぎ形の中心角が ' + c + '° のとき、底面の半径', ans: a + 'cm', miss: '母線を答えてしまう → 半径＝母線×中心角÷360°' }; }
+function pkSpin(r) {
+  const a = ri(r, 2, 9), b = ri(r, 2, 9), t = ri(r, 0, 1); if (a === b) return null;
+  if (t) return { text: '縦 ' + a + 'cm、横 ' + b + 'cm の長方形を、縦の辺を軸として1回転させてできる立体の体積', ans: pkPi(b * b * a) + ' cm³', miss: '半径と高さを逆にしてしまう → 軸の ' + a + 'cm が高さ、' + b + 'cm が半径の円柱' };
+  if (a * a * b % 3) return null; return { text: '直角をはさむ2辺が ' + a + 'cm、' + b + 'cm の直角三角形を、' + b + 'cm の辺を軸として1回転させてできる立体の体積', ans: pkPi(a * a * b / 3) + ' cm³', miss: '半径と高さを逆にしてしまう → 軸の ' + b + 'cm が高さ、' + a + 'cm が半径の円錐' };
+}
+// 確率・データ
+const pkDice = f => { let c = 0; for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) if (f(a, b)) c++; return c; };
+function pkProbD(r) {
+  const n = ri(r, 2, 12), d = ri(r, 1, 6), p = ruiPick(r, [4, 6, 8, 10, 12, 15, 18, 20, 24, 30, 36]), m3 = ri(r, 3, 5);
+  const L = [['出た目の数の和が ' + n + ' になる', (a, b) => a + b === n], ['出た目の数の和が ' + n + ' 以上になる', (a, b) => a + b >= n], ['出た目の数の和が ' + n + ' 以下になる', (a, b) => a + b <= n], ['出た目の数の積が ' + p + ' になる', (a, b) => a * b === p], ['出た目の数の差が ' + (d - 1) + ' になる', (a, b) => Math.abs(a - b) === d - 1], ['出た目の数の積が奇数になる', (a, b) => a * b % 2 === 1], ['出た目の数の積が偶数になる', (a, b) => a * b % 2 === 0], ['出た目の数の和が ' + m3 + ' の倍数になる', (a, b) => (a + b) % m3 === 0], ['少なくとも1つは ' + d + ' の目が出る', (a, b) => a === d || b === d], ['2つとも ' + d + ' 以下の目が出る', (a, b) => a <= d && b <= d]][ri(r, 0, 9)], c = pkDice(L[1]);
+  if (c === 0 || c === 36) return null; return { text: L[0] + '確率', ans: pkFr(c, 36), miss: '全部の場合を12通りと考えてしまう → 6×6＝36通り。表にすると、あてはまるのは ' + c + '通り' };
+}
+function pkProbB(r) {
+  const a = ri(r, 1, 5), b = ri(r, 1, 5), N = (a + b) * (a + b - 1) / 2, A = a * (a - 1) / 2, B = b * (b - 1) / 2, t = ri(r, 0, 3), c = [A, B, a * b, N - B][t];
+  if (a + b > 7 || !c || c === N) return null; return { text: '赤玉 ' + a + '個、白玉 ' + b + '個から同時に2個取り出すとき、' + ['2個とも赤玉', '2個とも白玉', '2個の色がちがう', '少なくとも1個は赤玉'][t] + (t === 2 ? '' : 'である') + '確率', ans: pkFr(c, N), miss: '同じ色の玉を区別しないで数えてしまう → 赤1、赤2…と番号をつける。全部で ' + N + '通り、あてはまるのは ' + c + '通り' };
+}
+function pkProbC(r) {
+  const n = ri(r, 4, 6), t = ri(r, 0, 5), k = ri(r, 2, n) * 10, F = [['偶数', x => x % 2 === 0], ['奇数', x => x % 2 === 1], ['3の倍数', x => x % 3 === 0], ['4の倍数', x => x % 4 === 0], [k + '以上', x => x >= k], ['5の倍数', x => x % 5 === 0]][t]; let c = 0;
+  if (ri(r, 0, 1)) { const M = ruiPick(r, [10, 12, 15, 20, 24, 30]), q = ri(r, 2, 7); for (let x = 1; x <= M; x++) if (x % q === 0) c++; return { text: '1〜' + M + ' の数が1つずつ書かれた ' + M + '枚のカードから1枚ひくとき、' + q + 'の倍数である確率', ans: pkFr(c, M), miss: '倍数の個数を数えまちがえる → ' + M + '÷' + q + ' の商 ' + c + '個' }; }
+  for (let a = 1; a <= n; a++) for (let b = 1; b <= n; b++) if (a !== b && F[1](a * 10 + b)) c++;
+  const N = n * (n - 1); if (!c || c === N) return null; return { text: '1〜' + n + ' のカード ' + n + '枚から続けて2枚ひき（もどさない）、1枚目を十の位、2枚目を一の位とする2けたの整数が' + F[0] + 'である確率', ans: pkFr(c, N), miss: '11 や 22 も数えてしまう → もどさないので、全部で ' + n + '×' + (n - 1) + '＝' + N + '通り。あてはまるのは ' + c + '通り' };
+}
+const pkMed = a => { const n = a.length, h = Math.floor(n / 2); return n % 2 ? a[h] : (a[h - 1] + a[h]) / 2; };
+function pkQuart(r) {
+  const n = ri(r, 7, 11), a = []; for (let i = 0; i < n; i++) a.push(ri(r, 1, 20)); const s = a.slice().sort((x, y) => x - y), h = Math.floor(n / 2), q1 = pkMed(s.slice(0, h)), q3 = pkMed(s.slice(n - h)), t = ri(r, 0, 3);
+  return { text: a.join('、') + ' の' + ['第1四分位数', '中央値（第2四分位数）', '第3四分位数', '四分位範囲'][t], ans: String([q1, pkMed(s), q3, q3 - q1][t]), miss: 'ならべかえずに数えてしまう → 小さい順に ' + s.join('、') + '。' + (n % 2 ? '真ん中の ' + s[h] + ' をのぞいて、' : '') + '前半と後半 ' + h + '個ずつに分ける' };
+}
+function pkRel(r) {
+  const N = ruiPick(r, [20, 25, 40, 50, 80, 200]), f = ri(r, 2, Math.floor(N * .6)), t = ri(r, 0, 1); if (f * 100 % N) return null; const V = String(f * 100 / N / 100);
+  return t ? { text: N + '人のうち、ある階級の度数が ' + f + '人のとき、その階級の相対度数', ans: V, miss: 'わる順を逆にしてしまう → その階級の度数÷度数の合計＝' + f + '÷' + N } : { text: N + '人のうち、ある階級の相対度数が ' + V + ' のとき、その階級の度数', ans: f + '人', miss: 'わってしまう → 度数の合計×相対度数＝' + N + '×' + V };
+}
+function pkSample(r) {
+  const t = ri(r, 0, 1), k = ri(r, 2, 12), x = ri(r, 2, 10) * 50;
+  if (t) { const n = ruiPick(r, [50, 100, 200]), N = n * ri(r, 5, 40); return { text: '製品 ' + N + '個から ' + n + '個を無作為に取り出して調べると、不良品が ' + k + '個あった。全体の不良品は、およそ何個', ans: 'およそ ' + N / n * k + '個', miss: '取り出した数で終わってしまう → 全体は ' + n + '個の ' + N / n + '倍' }; }
+  const p = ri(r, 3, 9), w = p * ri(r, 2, 8); return { text: '白玉だけの箱に赤玉 ' + x + '個を入れてよく混ぜ、' + (w + p) + '個取り出すと赤玉が ' + p + '個だった。はじめに入っていた白玉は、およそ何個', ans: 'およそ ' + x * w / p + '個', miss: '赤玉もふくめた数を答えてしまう → 取り出した白玉は ' + w + '個。赤：白＝' + p + '：' + w + '＝' + x + '：白玉の数' };
+}
+// 規則性
+const pkSeq = (f, d) => [0, 1, 2, 3].map(i => ruiNum(f + d * i)).join(', ') + ', ……';
+function pkNthV(r) { const f = ri(r, -5, 12), d = ri(r, 2, 9), n = ri(r, 10, 40); return { text: pkSeq(f, d) + ' の ' + n + '番目の数', ans: ruiNum(f + d * (n - 1)), miss: d + '×' + n + ' をそのままたしてしまう → はじめの数に ' + d + ' を (' + n + '−1) 回たす' }; }
+function pkNthW(r) { const f = ri(r, 1, 12), d = ri(r, 2, 9), n = ri(r, 10, 40), v = f + d * (n - 1); return { text: pkSeq(f, d) + ' で、' + v + ' は何番目の数', ans: n + '番目', miss: '1をたしわすれる → (' + v + '−' + f + ')÷' + d + '＝' + (n - 1) + ' は、ふえた回数。番目はそれに1をたす' }; }
+function pkStick(r) {
+  const s = ruiPick(r, [['正三角形', 3], ['正方形', 4], ['正五角形', 5], ['正六角形', 6]]), n = ri(r, 10, 40), t = ri(r, 0, 2), m = s[1], k = (m - 1) * n + 1, h = 'マッチ棒で' + s[0] + 'を横一列につなげる（となりと1辺を共有。1個 ' + m + '本、2個 ' + (2 * m - 1) + '本）。';
+  if (t === 2) { const a = ri(r, 5, 40); return { text: '碁石を正方形の形に並べる（中はあける）。1辺が ' + a + '個のとき、全部の個数', ans: 4 * (a - 1) + '個', miss: '4×' + a + ' としてしまう → 4つの角を2回数えているので、4×(' + a + '−1)' }; }
+  return t ? { text: h + n + '個のとき、何本', ans: k + '本', miss: m + '×' + n + ' としてしまう → 2個目からは ' + (m - 1) + '本ずつふえる：' + m + '＋' + (m - 1) + '×' + (n - 1) } : { text: h + k + '本では、何個', ans: n + '個', miss: m + ' でわってしまう → はじめの1本をひいて、' + (m - 1) + ' でわる' };
+}
+function pkSqSeq(r) {
+  const c = ri(r, -3, 6), n = ri(r, 7, 20), t = ri(r, 0, 2), f = k => k * k + c;
+  if (t === 2) return { text: '1, 3, 6, 10, 15, …… の ' + n + '番目の数', ans: String(n * (n + 1) / 2), miss: '同じ数ずつふえると考えてしまう → ふえ方は 2、3、4、…。1＋2＋…＋' + n + '＝' + n + '×' + (n + 1) + '÷2' };
+  const q = [1, 2, 3, 4, 5].map(k => ruiNum(f(k))).join(', ') + ', ……';
+  return t ? { text: q + ' の ' + n + '番目の数', ans: String(f(n)), miss: '同じ数ずつふえると考えてしまう → 1、4、9、16、25（2乗の数）とくらべる' + (c ? '：' + Math.abs(c) + (c > 0 ? ' 大きい' : ' 小さい') : '') } : { text: q + ' の n番目の式', ans: 'n²' + (c ? (c > 0 ? '＋' : '−') + Math.abs(c) : ''), miss: 'n の1次の式で考えてしまう → 1、4、9、16、25（n²）とくらべる' };
+}
+// 関数と図形
+function pkParAB(r) {
+  const h = r() < .3, a = h ? ruiPick(r, [1, -1]) : rnz(r, -2, 2); let p = ri(r, -5, 1), q = ri(r, 1, 6); if (h) { p *= 2; q *= 2; if (p < -6 || q > 6) return null; }
+  const m = h ? a * (p + q) / 2 : a * (p + q), n = h ? -a * p * q / 2 : -a * p * q; if (q <= p || !p || !m) return null;
+  return { p: p, q: q, m: m, n: n, par: 'y＝' + (h ? (a < 0 ? '−' : '') + '1/2 x²' : ruiPoly([[a, 'x²']])), y: x => h ? a * x * x / 2 : a * x * x };
+}
+function pkParLine(r) { const s = pkParAB(r); if (!s) return null; return { text: s.par + ' 上の2点 A、B の x 座標が ' + ruiNum(s.p) + '、' + ruiNum(s.q) + ' のとき、直線 AB の式', ans: 'y＝' + ruiPoly([[s.m, 'x'], [s.n, '']]), miss: '傾きを目分量で決めてしまう → A(' + ruiNum(s.p) + ', ' + ruiNum(s.y(s.p)) + ')、B(' + ruiNum(s.q) + ', ' + ruiNum(s.y(s.q)) + ') を先に出す' }; }
+function pkParTri(r) { const s = pkParAB(r); if (!s || s.p >= 0) return null; return { text: s.par + ' 上の2点 A、B の x 座標が ' + ruiNum(s.p) + '、' + ruiNum(s.q) + ' のとき、△OAB の面積（1目もり1cm）', ans: Math.abs(s.n) * (s.q - s.p) / 2 + 'cm²', miss: '片方の三角形だけで終わってしまう → 直線 AB と y 軸の交点 C(0, ' + ruiNum(s.n) + ')。OC を底辺に、左右の三角形をたす：' + Math.abs(s.n) + '×(' + -s.p + '＋' + s.q + ')÷2' }; }
+function pkMoveP(r) {
+  const a = ri(r, 3, 10), v = ri(r, 1, 3), T = ri(r, 4, 8), b = v * T, t = ri(r, 1, T - 1), k = ri(r, 0, 2), S1 = a * v * t / 2, h = 'AB＝' + a + 'cm、BC＝' + b + 'cm の長方形 ABCD。点 P は B から C を通って D まで、毎秒 ' + v + 'cm で動く。'; if (a === b) return null;
+  if (k === 0) return { text: h + t + '秒後の △ABP の面積', ans: S1 + 'cm²', miss: '動いた長さを出しわすれる → BP＝' + v + '×' + t + '＝' + v * t + 'cm。' + a + '×' + v * t + '÷2' };
+  if (k === 1) return { text: h + 'P が辺 BC 上にあり、△ABP の面積が ' + S1 + 'cm² になるのは何秒後', ans: t + '秒後', miss: 'BP の長さを答えてしまう → BP＝' + S1 + '×2÷' + a + '＝' + v * t + 'cm。速さ ' + v + 'cm でわる' };
+  return { text: h + 'P が辺 CD 上にあるときの △ABP の面積', ans: a * b / 2 + 'cm²', miss: '時間で変わると考えてしまう → 底辺 AB も、高さ（BC と同じ ' + b + 'cm）も変わらない' };
+}
+// ステップ（例題つき）。per＝1ページの問題数、nomix＝「まぜて練習」に入れない
+const PK_C3 = 'ア：' + PK_SSS + '　イ：' + PK_SAS + '　ウ：' + PK_ASA;
+const PACK_STEPS = {
+  '図形の移動': [
+    { t: '平行移動', g: pkMoveDraw(0), per: 6, nomix: 1, ins: '△ABC を次のように平行移動した △A\'B\'C\' を、図にかきなさい', pt: ['一定の方向に、一定の長さだけずらす', 'A、B、C を1点ずつ動かしてから結ぶ'], ex: '右へ3、下へ2', a: '', how: ['A から右へ3ます、下へ2ます → A\'', 'B、C も同じだけ動かす', '3つの点を結ぶ'] },
+    { t: '対称移動', g: pkMoveDraw(1), per: 6, nomix: 1, ins: '△ABC を、直線 ℓ を対称の軸として対称移動した △A\'B\'C\' を、図にかきなさい', pt: ['ℓ を折り目にして折り返す', 'ℓ は、A と A\' を結ぶ線分を垂直に2等分する'], ex: 'A が ℓ から3ますはなれているとき', a: '', how: ['ℓ までのますの数を数える（3ます）', '反対側に同じ数（3ます）とる → A\'', 'B、C も同じようにして結ぶ'] },
+    { t: '回転移動', g: pkMoveDraw(2), per: 6, nomix: 1, ins: '△ABC を、点 O を中心に回転移動した △A\'B\'C\' を、図にかきなさい', pt: ['O からの長さは変わらない', '180° の回転移動を「点対称移動」という'], ex: 'A が O の左3、上2。180° 回す', a: '', how: ['左右も上下も反対になる', 'O の右3、下2 が A\'', '90° のときは、縦と横が入れかわる'] },
+    { t: 'どの移動かを見分ける', g: pkMoveName, per: 6, ins: '△ABC を △A\'B\'C\' に移したのは、平行移動・対称移動・点対称移動のどれですか', pt: ['向きもそのままで、ずれただけ → 平行移動', 'うら返し → 対称移動、さかさま → 点対称移動'], ex: 'A、B、C の回る向きが反対になっている', a: '対称移動', how: ['回る向きが反対なのは、うら返したとき', '対称移動'] }
+  ],
+  '基本の作図': [
+    { t: '垂直二等分線', g: pkPerpBis, per: 6, nomix: 1, ins: 'コンパスと定規で作図しなさい（コンパスの線は消さない）', pt: ['垂直二等分線の上の点は、A と B から同じきょり', 'コンパスの開きを変えずに、A と B から円をかく'], ex: '線分 AB の垂直二等分線', a: '', how: ['A を中心に円をかく（半径は AB の半分より長く）', '同じ半径で、B を中心に円をかく', '2つの交点を結ぶ'] },
+    { t: '角の二等分線', g: pkAngBis, per: 6, nomix: 1, ins: 'コンパスと定規で作図しなさい（コンパスの線は消さない）', pt: ['角の二等分線の上の点は、2辺から同じきょり', 'はじめの円は、角の頂点 O を中心にかく'], ex: '∠XOY の二等分線', a: '', how: ['O を中心に円をかき、2辺と交わらせる', '2つの交点から、同じ半径の円をかく', 'その交点と O を結ぶ'] },
+    { t: '垂線', g: pkPerp, per: 6, nomix: 1, ins: 'コンパスと定規で作図しなさい（コンパスの線は消さない）', pt: ['垂線は、直線と 90° で交わる線', 'P を中心に円をかき、ℓ の上に点を2つとる'], ex: '点 P を通る、直線 ℓ の垂線', a: '', how: ['P を中心に円をかき、ℓ と2点で交わらせる', 'その2点から、同じ半径の円をかく', 'その交点と P を結ぶ'] },
+    { t: '作図の利用', g: pkDrawUse, per: 6, nomix: 1, ins: 'どの作図を使うかを考えて、作図しなさい', pt: ['接線は、半径に垂直 → 垂線', '2点から同じきょり → 垂直二等分線'], ex: '3点 A、B、C を通る円の中心', a: '', how: ['中心は A、B、C から同じきょり', 'AB と BC の垂直二等分線をかく', '2本の交点が中心'] }
+  ],
+  '合同と証明': [
+    { t: '対応する辺と角', g: pkCongPart, ins: '求めなさい', pt: ['△の文字のならび順が、対応の順番', '合同な図形では、対応する辺も角も等しい'], ex: '△ABC≡△DEF で、BC＝6cm のとき、EF', a: '6cm', how: ['B→E、C→F が対応する', 'BC と EF は対応する辺', '6cm'] },
+    { t: '合同条件をえらぶ', g: pkCongCond, ins: '使える合同条件を記号で答えなさい。合同といえないときは × を書きなさい（' + PK_C3 + '）', pt: ['等しい辺と角に、図で印をつける', '角は「2つの辺の間」にあるかを見る'], ex: '△ABC と △DEF：AB＝DE、BC＝EF、∠B＝∠E', a: 'イ', how: ['等しい辺が2組、角が1組', '∠B は AB と BC の間の角', 'イ（2組の辺とその間の角）'] },
+    { t: 'あと1つ必要な条件', g: pkCongNeed, ins: '合同をいうために、あと1つ必要な条件を、記号を使って書きなさい', pt: ['3組の辺／2組の辺とその間の角／1組の辺とその両端の角', '条件の言葉と、わかっているものをくらべる'], ex: '△ABC と △DEF：AB＝DE、∠A＝∠D。「' + PK_SAS + '」を使うには？', a: 'AC＝DF', how: ['∠A をはさむ辺は AB と AC', 'AB＝DE はわかっている', 'AC＝DF'] },
+    { t: '証明の穴うめ', g: pkPf, per: 4, nomix: 1, ins: '（　）にあてはまることばや記号を書き、証明を完成させなさい', pt: ['仮定 → 図からわかること（対頂角・共通な辺・錯角）→ 合同条件', '理由を必ず書く'], ex: '2つの三角形に共通な辺 AC があるとき', a: '', how: ['「共通な辺だから AC＝AC」と書く', '番号（①②③）をつける', '最後に合同条件を書いて、△〜≡△〜'] }
+  ],
+  '直角三角形の合同': [
+    { t: '斜辺と鋭角', g: pkRtPart, ins: '求めなさい', pt: ['斜辺は、直角の向かい側の辺', '直角三角形では、直角でない2つの角の和は 90°'], ex: '直角三角形 ABC で、∠C＝90°、∠A＝35° のとき、∠B', a: '55°', how: ['∠A＋∠B＝90°', '90°−35°', '55°'] },
+    { t: '合同条件をえらぶ', g: pkRtCond, ins: '使える合同条件を記号で答えなさい。合同といえないときは ×（ア：' + PK_RHA + '　イ：' + PK_RHS + '　ウ：' + PK_SAS + '　エ：' + PK_ASA + '）', pt: ['まず、斜辺が等しいかを見る', '斜辺が等しくなければ、ふつうの合同条件を使う'], ex: '△ABC と △DEF：∠C＝∠F＝90°、AB＝DE、∠A＝∠D', a: 'ア', how: ['直角 ∠C の向かい側 AB が斜辺', '斜辺と、鋭角 ∠A が等しい', 'ア（斜辺と1つの鋭角）'] },
+    { t: 'あと1つ必要な条件', g: pkRtNeed, ins: '合同をいうために、あと1つ必要な条件を、記号を使って書きなさい', pt: ['直角三角形の合同条件は2つ', PK_RHA + '／' + PK_RHS], ex: '△ABC と △DEF：∠C＝∠F＝90°、AC＝DF。「' + PK_RHS + '」を使うには？', a: 'AB＝DE', how: ['直角の向かい側が斜辺：AB と DE', '他の1辺 AC＝DF はわかっている', 'AB＝DE'] },
+    { t: '証明の穴うめ', g: pkPfR, per: 4, nomix: 1, ins: '（　）にあてはまることばや記号を書き、証明を完成させなさい', pt: ['「直角」と「斜辺」が等しいことを、先に書く', '最後に「直角三角形の」をつけて合同条件を書く'], ex: '斜辺と他の1辺が等しいとき', a: '', how: ['∠〜＝∠〜＝90° …①', '斜辺 …②、他の1辺 …③', '直角三角形の斜辺と他の1辺がそれぞれ等しい'] }
+  ],
+  '角度と証明': [
+    { t: '平行線と角', g: ruiParallel, ins: '求めなさい', pt: ['平行線の同位角・錯角は等しい', '同じ側の内側の2つの角は、たして 180°'], ex: 'ℓ∥m で、錯角の一方が 70° のとき、もう一方', a: '70°', how: ['平行線の錯角は等しい', '70°'] },
+    { t: '三角形の角', g: ruiTriExt, ins: '求めなさい', pt: ['三角形の内角の和は 180°', '外角は、となり合わない2つの内角の和'], ex: '△ABC で ∠A＝50°、∠B＝75° のとき、∠C の外角', a: '125°', how: ['外角＝∠A＋∠B', '50°＋75°', '125°'] },
+    { t: '多角形の角', g: pkMix([pkPoly, pkReg]), ins: '求めなさい', pt: ['n角形の内角の和＝180°×(n−2)', '外角の和は、何角形でも 360°'], ex: '正八角形の1つの内角', a: '135°', how: ['1つの外角は 360°÷8＝45°', '180°−45°', '135°'] },
+    { t: '二等辺三角形・平行四辺形', g: pkMix([ruiIsoBase, ruiParaAng]), ins: '求めなさい', pt: ['二等辺三角形の2つの底角は等しい', '平行四辺形の対角は等しく、となり合う角の和は 180°'], ex: '頂角が 40° の二等辺三角形の底角（1つ）', a: '70°', how: ['180°−40°＝140°（底角2つ分）', '140°÷2', '70°'] },
+    { t: '三角形の合同条件', g: pkCongCond, ins: '使える合同条件を記号で答えなさい。合同といえないときは ×（' + PK_C3 + '）', pt: ['等しい辺と角に、図で印をつける', '角は「2つの辺の間」にあるかを見る'], ex: '△ABC と △DEF：AB＝DE、∠A＝∠D、∠B＝∠E', a: 'ウ', how: ['等しい辺が1組、角が2組', '∠A と ∠B は AB の両端の角', 'ウ（1組の辺とその両端の角）'] },
+    { t: '証明の穴うめ', g: pkMix([pkPf, pkPfR]), per: 4, nomix: 1, ins: '（　）にあてはまることばや記号を書き、証明を完成させなさい', pt: ['仮定 → 図からわかること → 合同条件 → 結論', '対頂角・共通な辺・錯角は、理由を書く'], ex: '2つの直線が交わっているとき', a: '', how: ['「対頂角は等しいから ∠〜＝∠〜」と書く', '番号（①②③）をつける', '最後に合同条件を書く'] }
+  ],
+  '相似・平行線と比': [
+    { t: '三角形と平行線の比', g: pkSimDE, ins: '長さを求めなさい（D は AB 上、E は AC 上）', pt: ['AD：AB＝AE：AC＝DE：BC', 'AD：DB＝AE：EC（DE：BC には使えない）'], ex: 'DE∥BC。AD＝4cm、DB＝2cm、DE＝6cm のとき、BC', a: '9cm', how: ['AB＝4＋2＝6', 'DE：BC＝AD：AB＝4：6', '6：BC＝4：6 → BC＝9cm'] },
+    { t: '平行線と線分の比', g: pkSim3, ins: '長さを求めなさい', pt: ['3本の平行線で区切られた線分の比は等しい', 'a：b＝c：d'], ex: 'ℓ∥m∥n。a＝6cm、b＝4cm、c＝9cm のとき、d', a: '6cm', how: ['6：4＝9：d', '6×d＝4×9＝36', 'd＝6cm'] },
+    { t: '中点連結定理', g: pkSimMid, ins: '求めなさい', pt: ['2辺の中点を結ぶ線分は、残りの辺に平行', '長さは、残りの辺の半分'], ex: 'AB、AC の中点を M、N とする。BC＝14cm のとき、MN', a: '7cm', how: ['MN は BC の半分', '14÷2', '7cm'] },
+    { t: '相似比と面積比', g: pkSimArea, ins: '求めなさい', pt: ['面積比は、相似比の2乗', '相似比 a：b → 面積比 a²：b²'], ex: '相似比が 2：3 で、小さいほうの面積が 20cm² のとき、大きいほうの面積', a: '45cm²', how: ['面積比は 4：9', '20÷4×9', '45cm²'] },
+    { t: '相似比と体積比', g: pkSimVol, ins: '求めなさい', pt: ['表面積の比は、相似比の2乗', '体積比は、相似比の3乗'], ex: '相似比が 1：2 で、小さいほうの体積が 50cm³ のとき、大きいほうの体積', a: '400cm³', how: ['体積比は 1：8', '50×8', '400cm³'] }
+  ],
+  '円周角・三平方の定理': [
+    { t: '円周角', g: pkCirc, ins: '求めなさい', pt: ['円周角は、同じ弧に対する中心角の半分', '直径に対する円周角は 90°'], ex: '中心角 ∠AOB＝110° のとき、弧 AB に対する円周角', a: '55°', how: ['円周角は中心角の半分', '110°÷2', '55°'] },
+    { t: '斜辺を求める', g: pkPyH, ins: '求めなさい', pt: ['斜辺の2乗＝残りの2辺の2乗の和（c²＝a²＋b²）', '√の中は、できるだけ小さくする'], ex: '直角をはさむ2辺が 2cm、4cm のとき、斜辺', a: '2√5cm', how: ['2²＋4²＝4＋16＝20', '√20＝√(2×2×5)', '2√5cm'] },
+    { t: '斜辺でない辺を求める', g: pkPyL, ins: '求めなさい', pt: ['斜辺の2乗から、わかっている辺の2乗をひく', 'どれが斜辺かを先に確かめる'], ex: '斜辺が 13cm、ほかの1辺が 5cm のとき、残りの辺', a: '12cm', how: ['13²−5²＝169−25＝144', '√144', '12cm'] },
+    { t: '特別な直角三角形', g: pkPySp, ins: '求めなさい', pt: ['45°・45°・90° → 1：1：√2', '30°・60°・90° → 1：2：√3（斜辺が2）'], ex: '1辺が 6cm の正三角形の高さ', a: '3√3cm', how: ['半分に分けると 30°・60°・90° の三角形', '1：2：√3 で、2 にあたるのが 6cm', '3×√3＝3√3cm'] },
+    { t: '2点間の距離・直方体の対角線', g: pkMix([pkPyD, pkPyB]), ins: '求めなさい（座標の1目もりは1とする）', pt: ['2点間の距離＝√(横²＋縦²)', '直方体の対角線＝√(縦²＋横²＋高さ²)'], ex: '2点 (1, 2)、(4, 6) の間の距離', a: '5', how: ['横は 4−1＝3、縦は 6−2＝4', '3²＋4²＝25', '√25＝5'] }
+  ],
+  '空間図形': [
+    { t: '角柱・円柱の体積', g: pkVolP, ins: '求めなさい（円周率は π）', pt: ['柱の体積＝底面積×高さ', '円の面積＝π×半径²'], ex: '底面の半径 3cm、高さ 5cm の円柱の体積', a: '45π cm³', how: ['底面積は 3×3×π＝9π', '9π×5', '45π cm³'] },
+    { t: '角錐・円錐の体積', g: pkVolC, ins: '求めなさい（円周率は π）', pt: ['錐の体積＝底面積×高さ÷3', '母線しかわからないときは、三平方の定理で高さを出す'], ex: '底面の半径 2cm、高さ 6cm の円錐の体積', a: '8π cm³', how: ['底面積は 4π', '4π×6÷3', '8π cm³'] },
+    { t: '球', g: pkBall, ins: '求めなさい（円周率は π）', pt: ['体積＝4/3 ×π×半径³', '表面積＝4×π×半径²'], ex: '半径 3cm の球の体積', a: '36π cm³', how: ['4/3 ×π×3×3×3', '4/3 ×27π', '36π cm³'] },
+    { t: '表面積', g: pkSurf, ins: '求めなさい（円周率は π）', pt: ['全部の面の面積をたす（円柱は底面2つ＋側面）', '円錐の側面積＝π×半径×母線'], ex: '底面の半径 3cm、母線 5cm の円錐の表面積', a: '24π cm²', how: ['底面 9π', '側面 π×3×5＝15π', '9π＋15π＝24π cm²'] },
+    { t: '円錐の展開図・回転体', g: pkMix([pkConeA, pkSpin]), ins: '求めなさい（円周率は π）', pt: ['側面のおうぎ形の中心角＝360°×半径÷母線', '回転体は、軸が高さ、軸までの長さが半径'], ex: '底面の半径 3cm、母線 9cm の円錐の、側面のおうぎ形の中心角', a: '120°', how: ['360°×3÷9', '120°'] }
+  ],
+  '確率・データの活用': [
+    { t: 'さいころ2つの確率', g: pkProbD, ins: '大小2つのさいころを同時に投げるときの確率を求めなさい', pt: ['全部で 6×6＝36通り', '表をかいて、あてはまる所に○をつける'], ex: '出た目の数の和が 7 になる確率', a: '1/6', how: ['(1,6)(2,5)(3,4)(4,3)(5,2)(6,1) の6通り', '6/36', '1/6'] },
+    { t: '玉・カードの確率', g: pkMix([pkProbB, pkProbC]), ins: '求めなさい', pt: ['同じ色の玉にも、番号をつけて区別する', '樹形図で、もれなく数える'], ex: '赤玉3個、白玉2個から同時に2個取り出すとき、2個とも赤玉である確率', a: '3/10', how: ['全部で10通り', '赤1赤2、赤1赤3、赤2赤3 の3通り', '3/10'] },
+    { t: '四分位数', g: pkQuart, ins: '求めなさい', pt: ['小さい順にならべて、真ん中（中央値）で分ける', '四分位範囲＝第3四分位数−第1四分位数'], ex: '3、5、6、8、9、11、12 の第1四分位数', a: '5', how: ['中央値は 8', '前半は 3、5、6', '前半の真ん中は 5'] },
+    { t: '相対度数', g: pkRel, ins: '求めなさい', pt: ['相対度数＝その階級の度数÷度数の合計', '度数＝度数の合計×相対度数'], ex: '40人のうち、ある階級の度数が 14人のとき、その階級の相対度数', a: '0.35', how: ['14÷40', '0.35'] },
+    { t: '標本調査', g: pkSample, ins: '答えなさい', pt: ['取り出した一部の割合が、全体でも同じと考える', '比の式を作る'], ex: '製品 2000個から 100個を取り出すと、不良品が 3個。全体の不良品は、およそ何個', a: 'およそ 60個', how: ['2000 は 100 の20倍', '3×20', 'およそ 60個'] }
+  ],
+  '規則性': [
+    { t: '何番目かの数', g: pkNthV, ins: '求めなさい', pt: ['いくつずつふえるかを見る', '□番目の数＝はじめの数＋ふえる数×(□−1)'], ex: '3, 7, 11, 15, …… の 10番目の数', a: '39', how: ['4ずつふえる', '3＋4×(10−1)', '39'] },
+    { t: 'n番目の式', g: ruiNth, ins: 'n番目の数を、n を使った式で表しなさい', pt: ['ふえる数×n に、ずれをたしひきする', 'n＝1 を入れて確かめる'], ex: '3, 7, 11, 15, 19, ……', a: '4n−1', how: ['4ずつふえるので 4n', 'n＝1 のとき 4。はじめの数 3 より1大きい', '4n−1'] },
+    { t: 'その数は何番目か', g: pkNthW, ins: '答えなさい', pt: ['ふえた回数＝(その数−はじめの数)÷ふえる数', '番目は、ふえた回数＋1'], ex: '3, 7, 11, 15, …… で、39 は何番目の数', a: '10番目', how: ['(39−3)÷4＝9（ふえた回数）', '9＋1', '10番目'] },
+    { t: 'マッチ棒・碁石', g: pkStick, ins: '答えなさい', pt: ['1個ふえるごとに、何本ふえるかを見る', '2回数えている所に気をつける'], ex: 'マッチ棒で正方形を横につなげる（1個 4本、2個 7本）。20個のとき、何本', a: '61本', how: ['1個ふえると3本ふえる', '4＋3×(20−1)', '61本'] },
+    { t: '2乗になる並び・三角数', g: pkSqSeq, ins: '答えなさい', pt: ['1、4、9、16、25 は、n番目が n²', '1、3、6、10 は、n番目が n(n＋1)÷2'], ex: '2, 5, 10, 17, 26, …… の n番目の式', a: 'n²＋1', how: ['1、4、9、16、25 とくらべる', 'どれも1大きい', 'n²＋1'] }
+  ],
+  '関数と図形の総合': [
+    { t: 'y＝ax² の a を求める', g: ruiFindA, ins: 'y＝ax² のグラフが次の点を通るとき、a の値を求めなさい', pt: ['y＝ax² に、点の x と y を入れる', 'x は2乗してから a にかける'], ex: '点(2, 8)', a: 'a＝2', how: ['8＝a×2²', '8＝4a', 'a＝2'] },
+    { t: '放物線上の2点を通る直線', g: pkParLine, ins: '求めなさい', pt: ['まず A、B の y 座標を出す', '2点から、傾きと切片を求める'], ex: 'y＝x² 上の2点 A、B の x 座標が −1、3 のとき、直線 AB の式', a: 'y＝2x＋3', how: ['A(−1, 1)、B(3, 9)', '傾き (9−1)÷(3＋1)＝2', 'y＝2x＋b に (−1, 1) を入れて b＝3'] },
+    { t: '△OAB の面積', g: pkParTri, ins: '求めなさい', pt: ['直線 AB と y 軸の交点を C とする', 'OC を底辺にして、左右の三角形に分ける'], ex: 'y＝x² 上の2点 A、B の x 座標が −1、3 のとき、△OAB の面積（1目もり1cm）', a: '6cm²', how: ['直線 AB は y＝2x＋3、C(0, 3)', '3×1÷2＋3×3÷2', '6cm²'] },
+    { t: '動く点と面積', g: pkMoveP, per: 8, ins: '求めなさい', pt: ['動いた長さ＝速さ×時間', 'P がどの辺の上にあるかを、先に確かめる'], ex: 'AB＝6cm、BC＝8cm の長方形で、P が B から C へ毎秒1cm。5秒後の △ABP の面積', a: '15cm²', how: ['BP＝1×5＝5cm', '6×5÷2', '15cm²'] }
+  ],
+  '入試直前チェック（数学）': [
+    { t: '計算の順番', g: ruiSigned, ins: '計算しなさい', pt: ['累乗 → かけ算・わり算 → たし算・ひき算', '(−3)²＝9　　−3²＝−9'], ex: '(−2)²−3×(−4)', a: '16', how: ['(−2)²＝4', '−3×(−4)＝12', '4＋12＝16'] },
+    { t: '展開', g: ruiExpand, ins: '計算しなさい', pt: ['(x＋a)²＝x²＋2ax＋a²', 'ひくときは、展開した式にかっこをつける'], ex: '(x＋3)(x−3)−(x−2)²', a: '4x−13', how: ['x²−9−(x²−4x＋4)', 'x²−9−x²＋4x−4', '4x−13'] },
+    { t: '√ の計算', g: ruiSqrtRation, ins: '計算しなさい', pt: ['分母の√は、分母と分子に同じ√をかけてなくす', '√の中は小さくしてからまとめる'], ex: '10÷√5＋√20', a: '4√5', how: ['10÷√5＝2√5', '√20＝2√5', '4√5'] },
+    { t: '解の公式', g: ruiQuadFormula, ins: '二次方程式を解きなさい（解の公式）', pt: ['x＝(−b±√(b²−4ac))÷2a', '√の中を先に計算する'], ex: 'x²＋5x＋3＝0', a: 'x＝(−5±√13)/2', how: ['a＝1、b＝5、c＝3', '25−12＝13', 'x＝(−5±√13)/2'] },
+    { t: 'y＝ax² の変域', g: ruiRange, ins: 'y の変域を求めなさい', pt: ['グラフの形をかいて考える', 'x の変域に 0 がふくまれるかを見る'], ex: 'y＝2x² で、x の変域が −1≦x≦3', a: '0≦y≦18', how: ['0 がふくまれる → いちばん小さい値は 0', 'x＝3 のとき y＝18', '0≦y≦18'] },
+    { t: '確率', g: pkMix([pkProbD, pkProbB]), ins: '求めなさい（さいころの問題は、大小2つのさいころを同時に投げる）', pt: ['さいころ2つは 36通り', '「少なくとも」は、1−（起こらない確率）'], ex: '出た目の数の積が奇数になる確率', a: '1/4', how: ['2つとも奇数：3×3＝9通り', '9/36', '1/4'] }
+  ]
+};
+/** 数が少なかった単元は、80分プリントだけ数の多い版を使う（授業で映すステップは今までどおり） */
+const PACK_G = { 'おうぎ形': [pkCircle, pkArcL, pkSecA], '多角形の角': [null, pkPoly, pkReg] };
+function packSteps(unit) { const a = STEPS[unit] || PACK_STEPS[unit]; return !a || !PACK_G[unit] ? a : a.map((s, i) => PACK_G[unit][i] ? Object.assign({}, s, { g: PACK_G[unit][i] }) : s); }
+// ▲80分プリントだけで使う単元
 // ---- 80分プリント（1対1・1対2用）：ステップごとに 例題＋練習10問 → もう10問、まぜて10問、まとめ（授業の問題）。問題はこの場で作る ----
 const PACK_P = 10, PACK_MIX = 10, PACK_MAX = 20;   // 1ページの練習の数／まぜた練習の数／番号の上限
 const PACK_N = [5, 10, 20, 30];   // 1ステップの練習の数（えらべる数）
-function packOn(u) { return !!(S.data && String(S.data.lessonMin) === '80' && STEPS[u.unit]); }
+function packOn(u) { return !!(S.data && String(S.data.lessonMin) === '80' && packSteps(u.unit)); }
 /**
  * 番号 no のプリントに入れる、ステップ i の練習（q＝1ステップの問題数）。番号がちがえば問題もちがう（作れる数が足りないときだけ、前の番号の問題がまた出る）
  * 問題数を変えても (1)(2)… の中身は変わらない（あとで講師用だけ印刷しても、答えがずれないように）
  */
 function packSet(unit, i, no, q) {
-  const sts = STEPS[unit], st = sts[i], mixN = sts.length > 1 ? Math.ceil(PACK_MIX / sts.length) : 0, need = mixN + PACK_N[PACK_N.length - 1];
+  const sts = packSteps(unit), st = sts[i], per = st.per || PACK_P, can = sts.filter(s => !s.nomix).length, mixN = can > 1 && !st.nomix ? Math.ceil(PACK_MIX / can) : 0, need = mixN + PACK_N[PACK_N.length - 1] * per / PACK_P;
+  q = Math.round(q * per / PACK_P);   // 図や証明は、1ページに入る数が少ない
   const key = 'PK' + unit + '|' + i;
   if (!ruiMemo[key]) {
     const r = ruiRand(key), seen = { [st.ex]: 1 }, out = [];
-    for (let t = 0; out.length < need * PACK_MAX && t < 20000; t++) { const x = st.g(r); if (x && !seen[x.text]) { seen[x.text] = 1; out.push(x); } }
+    for (let t = 0; out.length < need * PACK_MAX && t < 20000; t++) { const x = st.g(r), id = x && (x.key || x.text); if (x && !seen[id]) { seen[id] = 1; out.push(x); } }
     ruiMemo[key] = out;
   }
   const all = ruiMemo[key], n = Math.min(need, all.length), from = (no - 1) * n, got = [], list = [];
   for (let k = 0; k < n; k++) got.push(all[(from + k) % all.length]);
-  for (let k = mixN; k < n; k += PACK_P) list.push(...got.slice(k, k + PACK_P).sort((x, y) => x.text.length - y.text.length));   // 10問ごとに、短い（やさしい）順
+  for (let k = mixN; k < n; k += per) list.push(...got.slice(k, k + per).sort((x, y) => x.text.length - y.text.length));   // 1ページごとに、短い（やさしい）順
   const use = list.slice(0, q), pages = [];
-  for (let k = 0; k < use.length; k += PACK_P) pages.push(use.slice(k, k + PACK_P));
-  return { st: st, i: i, use: use, pages: pages, mix: got.slice(0, mixN) };
+  for (let k = 0; k < use.length; k += per) pages.push(use.slice(k, k + per));
+  return { st: st, per: per, i: i, use: use, pages: pages, mix: got.slice(0, mixN) };
 }
 function packData(u, no, n) {
-  const steps = STEPS[u.unit].map((st, i) => packSet(u.unit, i, no, n)), mix = [];
+  const steps = packSteps(u.unit).map((st, i) => packSet(u.unit, i, no, n)), mix = [];
   for (let k = 0; mix.length < PACK_MIX && k < PACK_MIX; k++) steps.forEach(s => { if (s.mix[k] && mix.length < PACK_MIX) mix.push({ s: s, q: s.mix[k] }); });
   const r = ruiRand('MIX' + u.unit + no);
   for (let k = mix.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [mix[k], mix[j]] = [mix[j], mix[k]]; }
@@ -2097,36 +2519,41 @@ function packHead(t, no, n) {
   return `<div class="pk-h"><h2>${t}</h2><span class="s">${esc(S.grade)}・${esc(S.unit.unit)}　${no}番</span><div class="r">名前 <span></span>　${n ? '<span style="min-width:34px"></span>／' + n : ''}</div></div>`;
 }
 /** 「x＝−3」のような短い式が、行の途中で切れないようにする */
-function packText(t) { return fmt(t).replace(/[a-zA-Z]＝−?\d+(?![\d/])/g, m => '<span class="nw">' + m + '</span>'); }
+function packText(t) { return fmt(t).replace(/[a-zA-Z]＝−?\d+(?![\d/])/g, m => '<span class="nw">' + m + '</span>').replace(/(（　[ア-カ]　）|[^\s<>]{1,4})…[①②③]|（　[ア-カ]　）/g, m => '<span class="nw">' + m + '</span>'); }
 function packGrid(list, from) {
-  return '<div class="rgrid">' + list.map((x, j) => `<div><div><span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div><div class="ansline">答え<span class="box"></span></div></div>`).join('') + '</div>';
+  return '<div class="rgrid">' + list.map((x, j) => `<div><div>${x.fig ? '<div class="pf' + (x.draw || x.blanks || x.mv ? ' big' : '') + '">' + x.fig + '</div>' : ''}<span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div>${x.draw ? '' : x.blanks ? '<div class="ansline pk-bl">' + [...'アイウエオカ'].slice(0, x.blanks).map(c => '<span>' + c + '<i></i></span>').join('') + '</div>' : '<div class="ansline">答え<span class="box"></span></div>'}</div>`).join('') + '</div>';
 }
 function packStudent(d, on) {
   let h = '';
   d.steps.forEach(s => {
     const t = 'ステップ' + circ(s.i + 1) + ' ' + esc(s.st.t);
+    const pc = s.per < PACK_P ? ' p' + s.per : '';
     s.pages.forEach((p, k) => {
-      h += k ? `<div class="pk more">${packHead('つづき：' + esc(s.st.t), d.no, p.length)}<div class="pk-ins">${esc(s.st.ins)}</div>${packGrid(p, k * PACK_P)}</div>`
-        : `<div class="pk${p.length <= 5 ? ' few' : ''}">${packHead(t, d.no, p.length)}<div class="pk-ex"><div><b class="t">大事なこと</b>${s.st.pt.map(x => '<div>・' + fmt(x) + '</div>').join('')}</div>
+      h += k ? `<div class="pk more${pc}">${packHead('つづき：' + esc(s.st.t), d.no, p.length)}<div class="pk-ins">${esc(s.st.ins)}</div>${packGrid(p, k * s.per)}</div>`
+        : `<div class="pk${pc || (p.length <= 5 ? ' few' : '')}">${packHead(t, d.no, p.length)}<div class="pk-ex"><div><b class="t">大事なこと</b>${s.st.pt.map(x => '<div>・' + fmt(x) + '</div>').join('')}</div>
       <div><b class="t">例題</b>　${fmt(s.st.ex)}${s.st.how.map(x => '<div>→ ' + fmt(x) + '</div>').join('')}</div></div>
       <div class="pk-ins">練習　${esc(s.st.ins)}</div>${packGrid(p, 0)}</div>`;
     });
   });
-  if (on.mix && d.mix.length) h += `<div class="pk mix">${packHead('まぜて' + d.mix.length + '問', d.no, d.mix.length)}<div class="pk-ins">どのステップの問題かを考えてから解こう</div>${packGrid(d.mix.map(m => ({ text: m.q.text, i: m.s.st.ins })), 0)}</div>`;
+  if (on.mix && d.mix.length) h += `<div class="pk mix">${packHead('まぜて' + d.mix.length + '問', d.no, d.mix.length)}<div class="pk-ins">どのステップの問題かを考えてから解こう</div>${packGrid(d.mix.map(m => Object.assign({}, m.q, { i: m.s.st.ins })), 0)}</div>`;
   if (on.sum) h += '<div class="pk sum">' + paperStudent(d.sum) + '</div>';
   return h;
 }
 /** 講師用：80分の進め方と、練習の答え（まとめの問題は解説つき） */
 function packTeacher(d, on) {
-  const k = d.steps.length, each = Math.floor(35 / k), key = (l, from) => '<div class="pk-two">' + l.map((x, j) => `<div>(${from + j + 1}) <span class="key">${fmt(x.ans)}</span></div>`).join('') + '</div>';
+  const small = d.steps.some(s => s.per < PACK_P), k = d.steps.length, each = Math.floor(35 / k), key = (l, from) => '<div class="pk-two">' + l.map((x, j) => `<div>(${from + j + 1}) <span class="key">${fmt(x.ans)}</span></div>`).join('') + '</div>';
   const flow = [['5分', '前の授業でまちがえた問題を1〜2問、もう一度解く'],
-    ['35分', `ステップ${circ(1)}${k > 1 ? '〜' + circ(k) : ''}（1つ約${each}分）：例題をいっしょに読む → 練習の(1)(2)は横で見る → 残りは1人で解く。<br><b>${d.n <= 5 ? '5問中4問できたら次のステップへ。3問以下なら、番号を変えてもう1枚' : '(1)〜(10)で8問できたら次のステップへ。7問以下なら、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚')}</b>`],
-    ['5分', '休憩'], ['10分', k > 1 ? 'まぜた練習：解く前に「どのステップ？」と聞く' : '練習の残り'], ['20分', 'まとめの問題。終わらない分は次の授業へ'], ['5分', 'まちがえた問題に印をつけ、答えを見ないで解き直す']];
+    ['35分', `ステップ${circ(1)}${k > 1 ? '〜' + circ(k) : ''}（1つ約${each}分）：例題をいっしょに読む → 練習の(1)(2)は横で見る → 残りは1人で解く。<br><b>${small ? '練習の8割（10問なら8問、6問なら5問、4問なら3問）できたら次のステップへ。できなければ、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚') : d.n <= 5 ? '5問中4問できたら次のステップへ。3問以下なら、番号を変えてもう1枚' : '(1)〜(10)で8問できたら次のステップへ。7問以下なら、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚')}</b>`],
+    ['5分', '休憩'], ['10分', d.mix.length ? 'まぜた練習：解く前に「どのステップ？」と聞く' : '練習の残り'], ['20分', 'まとめの問題。終わらない分は次の授業へ'], ['5分', 'まちがえた問題に印をつけ、答えを見ないで解き直す']];
   let h = `<div class="pk"><div class="pk-h"><h2>講師用　${esc(S.unit.unit)}　${d.no}番</h2><span class="s">${esc(S.grade)}・生徒にわたさない</span></div>
     <b>80分の進め方</b><table class="pk-flow">${flow.map(f => '<tr><td>' + f[0] + '</td><td>' + f[1] + '</td></tr>').join('')}</table>
     <div class="small" style="margin:8px 0 14px">2人のとき：1人に例題を説明する間、もう1人は練習を解く。5分ごとに入れかわる。となりと同じ答えにならないよう、ちがう番号のプリントをわたす</div>`;
   d.steps.forEach(s => {
     const miss = [...new Set(s.use.map(x => x.miss).filter(Boolean))][0];
+    if (s.st.g && s.use[0] && s.use[0].draw) {   // 図にかきこむ問題は、答えの図を出す
+      h += `<div style="margin-top:12px"><div class="pk-hd"><b>ステップ${circ(s.i + 1)} ${esc(s.st.t)}（赤い線・赤い図が答え）</b></div><div class="pk-three">${s.use.map((x, j) => `<div>(${j + 1}) <span class="small">${fmt(x.text)}</span>${x.afig}</div>`).join('')}</div>${[...new Set(s.use.map(x => x.ans).filter(Boolean))].map(t => '<div class="small">・' + fmt(t) + '</div>').join('')}${miss ? '<div class="why">よくあるミス：' + fmt(miss) + '</div>' : ''}</div>`;
+      return;
+    }
     h += `<div style="break-inside:avoid;margin-top:12px"><b>ステップ${circ(s.i + 1)} ${esc(s.st.t)}</b>${key(s.use, 0)}${miss ? '<div class="why">よくあるミス：' + fmt(miss) + '</div>' : ''}</div>`;
   });
   if (on.mix && d.mix.length) h += '<div style="break-inside:avoid;margin-top:12px"><b>まぜて' + d.mix.length + '問</b>' + '<div class="pk-two">' + d.mix.map((m, j) => `<div>(${j + 1}) <span class="key">${fmt(m.q.ans)}</span>　<span class="small">ステップ${circ(m.s.i + 1)}</span></div>`).join('') + '</div></div>';
@@ -2139,7 +2566,7 @@ function packPages(html) {
     let pages = 1, top = pk.getBoundingClientRect().top;
     const go = el => { for (const c of el.children) { const b = c.getBoundingClientRect(); if (!b.height || b.bottom - top <= H) continue;
       if (c.children.length && getComputedStyle(c).breakInside !== 'avoid' && b.height > 60) { go(c); continue; }
-      const pv = c.previousElementSibling, st = pv && pv.classList.contains('xh') ? pv.getBoundingClientRect().top : b.top;   // 「もう一歩」の見出しは次の問題といっしょに送る
+      const pv = c.previousElementSibling || (el.classList.contains('pk-three') ? el.previousElementSibling : null), st = pv && /\b(xh|pk-hd)\b/.test(pv.className) ? pv.getBoundingClientRect().top : b.top;   // 「もう一歩」の見出しは次の問題といっしょに送る
       pages++; top = st; } };
     go(pk); return pages; };
   const n = [...m.children].reduce((t, pk) => t + one(pk), 0);
@@ -2149,7 +2576,7 @@ function showPack() {
   const K = S.pack = S.pack && S.pack.unit === S.unit.unit ? S.pack : { unit: S.unit.unit, no: 1, n: Number(load('jg_pkn')) || 20, mode: 'student', on: { mix: true, sum: true } };
   if (!PACK_N.includes(K.n)) K.n = 20;
   const d = packData(S.unit, K.no, K.n), stu = K.mode === 'student', body = stu ? packStudent(d, K.on) : packTeacher(d, K.on), pg = packPages(body), sheets = Math.ceil(pg / 2);
-  const per = d.steps.map(s => s.use.length), same = per.every(x => x === per[0]), nP = per.reduce((a, b) => a + b, 0), nM = K.on.mix ? d.mix.length : 0, nS = K.on.sum ? d.sum.questions.length : 0;
+  const onePer = d.steps.every(s => s.per === d.steps[0].per) ? d.steps[0].per : 0, per = d.steps.map(s => s.use.length), same = per.every(x => x === per[0]), nP = per.reduce((a, b) => a + b, 0), nM = K.on.mix ? d.mix.length : 0, nS = K.on.sum ? d.sum.questions.length : 0;
   const sumText = ['練習' + (same ? per[0] + '問×' + per.length + 'ステップ' : per.map((x, i) => 'ステップ' + circ(i + 1) + ' ' + x + '問').join('・')), nM ? 'まぜて' + nM + '問' : '', nS ? 'まとめ' + nS + '問' : ''].filter(Boolean).join(' ＋ ');
   const chk = (k, l) => `<label style="margin-left:14px"><input type="checkbox" data-pk="${k}"${K.on[k] ? ' checked' : ''}> ${l}</label>`;
   $app.innerHTML = `<div class="toolbar"><div class="wrap"><button id="back">‹ 戻る</button>
@@ -2157,8 +2584,8 @@ function showPack() {
     <span class="pk-no"><button id="pkm"${K.no < 2 ? ' disabled' : ''}>−</button><b>${K.no}番</b><button id="pkp"${K.no >= PACK_MAX ? ' disabled' : ''}>＋</button></span>
     <button class="pri" id="pr" style="margin-left:auto">🖨 印刷する</button></div>
     <div class="wrap" style="margin-top:8px"><span class="small">1ステップの問題数</span>
-      <span class="chips" style="margin:0">${PACK_N.map(n => `<button data-n="${n}" class="${n === K.n ? 'on' : ''}">${n}問（${Math.ceil(n / PACK_P)}ページ）</button>`).join('')}</span>${d.mix.length ? chk('mix', 'まぜて練習（1ページ）') : ''}${chk('sum', 'まとめ')}</div>
-    <div class="wrap"><div class="pk-info" id="pkInfo" style="width:100%">${stu ? `<b>全部で${nP + nM + nS}問 → ${pg}ページ、両面で${sheets}枚</b>　（${sumText}）` : `<b>講師用は${pg}ページ、両面で${sheets}枚</b>　（生徒用と同じ番号・同じ問題数で印刷）`}${pg % 2 ? '<br>最後の紙は、うら面が空きます' : ''}${same || !stu ? '' : '<br>作れる問題が少ないステップは、問題数が少なくなります'}
+      <span class="chips" style="margin:0">${PACK_N.map(n => `<button data-n="${n}" class="${n === K.n ? 'on' : ''}">${onePer ? n * onePer / PACK_P : n}問（${Math.ceil(n / PACK_P)}ページ）</button>`).join('')}</span>${d.mix.length ? chk('mix', 'まぜて練習（1ページ）') : ''}${chk('sum', 'まとめ')}</div>
+    <div class="wrap"><div class="pk-info" id="pkInfo" style="width:100%">${stu ? `<b>全部で${nP + nM + nS}問 → ${pg}ページ、両面で${sheets}枚</b>　（${sumText}）` : `<b>講師用は${pg}ページ、両面で${sheets}枚</b>　（生徒用と同じ番号・同じ問題数で印刷）`}${pg % 2 ? '<br>最後の紙は、うら面が空きます' : ''}${same || !stu ? '' : d.steps.some(s => s.per < PACK_P) ? '<br>図をかく問題・証明・文の長い問題は、場所を広くとるので、問題数が少なくなります' : '<br>作れる問題が少ないステップは、問題数が少なくなります'}
       <div class="small">両面にするには：「印刷する」→ 開いた画面で「両面印刷（長辺とじ）」をえらぶ。番号を変えると、数字のちがう問題になります</div></div></div></div>
     <div class="wrap"><div class="paper">${body}</div></div>`;
   const again = () => { showPack(); window.scrollTo(0, 0); };
