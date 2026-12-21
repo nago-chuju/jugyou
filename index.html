@@ -302,6 +302,7 @@
   #proj .pj-abox .bx { display: inline-block; min-width: 3.2em; min-height: 1.5em; border: 4px solid #374151; border-radius: 6px; padding: 0 .4em; line-height: 1.5; }
   #proj .pj-abox .bx.wide { min-width: 10em; }
   #proj .pj-abox .bx.on { color: #dc2626; font-weight: bold; border-color: #dc2626; }
+  #proj .pj-zb { background: #0C447C; color: #fff; border-color: #0C447C; }
   #proj .pj-zu .zt { font-weight: bold; color: #0C447C; } #proj .pj-zu svg { display: block; width: 100%; height: 60vh; } #proj .pj-zu .zn { font-size: .85em; }
   #proj .pj-rui .rh { font-weight: bold; color: #0C447C; margin-bottom: .2em; }
   #proj .sn { display: inline-block; background: #15803d; color: #fff; border-radius: 10px; padding: 0 .45em; margin-right: .4em; font-size: .85em; }
@@ -720,9 +721,9 @@ async function showUnit() {
       ${packOn(u) ? `<div class="row" style="margin-top:8px"><button class="pri" id="packOpen" style="background:#b45309;border-color:#b45309">🖨 80分プリント</button>
         <span class="small"><b class="who">1対1・1対2の授業向け</b><br>例題 → 練習（たっぷり）→ まぜた練習 → まとめ を、まとめて印刷します。番号を変えると、数字のちがう問題になります</span></div>` : ''}
       <div class="row" style="margin-top:8px"><button class="pri" id="projOpen" style="background:#0C447C;border-color:#0C447C">📽 授業で映す</button>
-        <span class="small"><b class="who">学校で一度習った生徒・問題をどんどん解きたい生徒向け</b><br>プロジェクターに、ポイント → 板書 → 問題を1問ずつ大きく映します。答えはボタンで出します</span></div>
+        <span class="small"><b class="who">学校で一度習った生徒・問題をどんどん解きたい生徒向け</b><br>プロジェクターに、ポイント → 板書 → ${ZU[u.unit] ? '図 → ' : ''}問題を1問ずつ大きく映します。答えはボタンで出します</span></div>
       ${STEPS[u.unit] ? `<div class="row" style="margin-top:8px"><button class="pri" id="projStep" style="background:#15803d;border-color:#15803d">📽 ステップで映す</button>
-        <span class="small"><b class="who">はじめて習う生徒・苦手な生徒・基本からやり直したい生徒向け</b><br>小さな解説（例題）→ 練習5問 → 答え を${STEPS[u.unit].length}ステップくり返し、最後にまざった問題でまとめます</span></div>` : ''}
+        <span class="small"><b class="who">はじめて習う生徒・苦手な生徒・基本からやり直したい生徒向け</b><br>${ZU[u.unit] ? '図 → ' : ''}小さな解説（例題）→ 練習5問 → 答え を${STEPS[u.unit].length}ステップくり返し、最後にまざった問題でまとめます</span></div>` : ''}
       <div class="row" style="margin-top:8px"><button class="pri" id="prep">📖 全問の台本を表示</button>
         <span class="small">全部の問題の答え・指導のポイント・解説を、一覧で見られます。プリントは作りません</span></div></div>
     <div class="card" id="gst"></div>
@@ -1725,10 +1726,11 @@ async function openProj(step) {
   const slides = [{ k: 'title' }];
   const sts = step ? STEPS[d.print.unit] || [] : [];
   if ((p.board || []).length && !sts.length) slides.push({ k: 'board' });   // ステップ授業では、ポイントは各ステップで出す
-  (ZU[d.print.unit] || []).forEach((z, i) => slides.push({ k: 'zu', z: z, i: i }));   // 図でわかる
+  const zs = ZU[d.print.unit] || [], zuS = i => { if (zs[i]) slides.push({ k: 'zu', z: zs[i], i: i }); };   // 図でわかる。ステップ授業では、図を各ステップのはじめに出す
+  if (!sts.length) zs.forEach((z, i) => zuS(i));
   if (sts.length) {
     // ステップ授業：ステップごとに「解説（例題）→ 練習5問」。最後に、授業の問題（いろいろな解き方がまざった問題）でまとめ
-    sts.forEach((st, i) => { slides.push({ k: 'st', i: i, st: st }); slides.push({ k: 'sp', i: i, st: st, items: stepSet(d.print.unit, i), n: STEP_N }); });
+    sts.forEach((st, i) => { zuS(i); slides.push({ k: 'st', i: i, st: st }); slides.push({ k: 'sp', i: i, st: st, items: stepSet(d.print.unit, i), n: STEP_N }); });
     slides.push({ k: 'mix' });
     d.questions.forEach((q, i) => slides.push({ k: 'q', q: q, no: i + 1 }));
   }
@@ -1745,7 +1747,7 @@ function projSlideHtml(s) {
     ${d.point ? `<div class="pt" style="margin-top:.6em;color:#0C447C">${d.print.grade === "中3" ? "入試では" : "ポイント"}：${fmt(d.point)}</div>` : ''}</div>`;
   if (s.k === 'board') return `<div style="margin:auto;width:100%"><div style="font-weight:bold;color:#0C447C;margin-bottom:.3em">今日の大事なところ</div>
     <div class="pj-board">${p.board.map(l => `<div>${fmt(l)}</div>`).join('')}</div></div>`;
-  if (s.k === 'zu') { const m = zuMake(s.z, PJ.show); return `<div class="pj-main pj-zu"><div class="zt">${esc(s.z.t)}</div>${m.svg}${m.notes.map(t => `<div class="zn">・${t}</div>`).join('')}</div>`; }
+  if (s.k === 'zu') { const m = zuMake(s.z, PJ.zv ? PJ.zs : PJ.show); return `<div class="pj-main pj-zu"><div class="zt">${esc(s.z.t)}</div>${m.svg}${m.notes.map(t => `<div class="zn">・${t}</div>`).join('')}</div>`; }
   if (s.k === 'end') return `<div class="pj-big"><h1>今日のまとめ</h1>
     ${p.point ? `<div class="pt">${fmt(p.point)}</div>` : ''}
     ${d.homework.length ? `<div class="pt" style="margin-top:.8em;color:#0C447C">宿題：宿題プリント（${d.homework.length}問）</div>` : ''}</div>`;
@@ -1882,8 +1884,16 @@ function lisBind(q) {
 }
 window.addEventListener('popstate', () => lisStop());
 window.addEventListener('pagehide', () => lisStop());
+/** 「図を見る」で出せる図。ステップの解説・練習では、そのステップの図だけ */
+function projZuList() {
+  const s = PJ.slides[PJ.cur], zs = ZU[PJ.d.print.unit] || [];
+  return s.k === 'q' || s.k === 'rui' ? zs : s.k === 'st' || s.k === 'sp' ? zs.slice(s.i, s.i + 1) : [];
+}
+/** 図を見る：出す → 次の図 → …。to=0 で問題にもどる。答えの出し方（PJ.show）はそのまま残る */
+function projZuStep(to) { if (!projZuList().length) return; PJ.zv = Math.min(to, projZuList().length); PJ.zs = false; projRender(); }
 function projRender() {
-  const s = PJ.slides[PJ.cur], d = PJ.d, nq = d.questions.length;
+  const zl = projZuList(), zv = zl.length ? PJ.zv || 0 : 0, s0 = PJ.slides[PJ.cur], s = zv ? { k: 'zu', z: zl[zv - 1], i: ZU[PJ.d.print.unit].indexOf(zl[zv - 1]) } : s0, on = zv ? PJ.zs : PJ.show;
+  const d = PJ.d, nq = d.questions.length;
   const isQ = s.k === 'q', isR = s.k === 'rui', isS = s.k === 'st', isP = s.k === 'sp', isT = isQ || isR || isS || isP;
   // 1問ごとのタイマー：問題が変わったら、10秒から始めなおす。答えを見せたら止める
   if (isT && (!PJ.tm || PJ.tm.cur !== PJ.cur)) PJ.tm = { cur: PJ.cur, left: projTimeFor(s), run: false };
@@ -1892,10 +1902,11 @@ function projRender() {
       <button id="pjts" title="スタート／ストップ（T キー）">${PJ.tm.run ? '⏸' : '▶'}</button><button id="pjtm" title="30秒へらす">−30秒</button><button id="pjtp" title="30秒ふやす">＋30秒</button><button id="pjtr" title="はじめの時間にもどす">↺</button></span>` : '';
   $app.innerHTML = `<div id="proj"><div class="pj-head"><span class="pj-u">${esc(d.print.unit)}</span><span class="pj-no">${isS ? 'ステップ' + circ(s.i + 1) + '　解説' : isP ? 'ステップ' + circ(s.i + 1) + '　練習' : s.k === 'mix' ? 'まとめの問題' : isR ? circ(s.no) + ' の類題' : isQ ? '問題 ' + s.no + ' ／ ' + nq : s.k === 'title' ? 'はじめに' : s.k === 'board' ? '板書' : s.k === 'zu' ? '図でわかる ' + (s.i + 1) : 'まとめ'}</span>${tm}</div>
     <div class="pj-body">${projSlideHtml(s)}</div>
-    <div class="pj-foot"><button id="pjx">✕ 終わる</button><button id="pjfs">⛶ 全画面</button><span class="pj-hint">← → で前後　H でヒント　スペースで答え${isQ && lisOf(s.q) ? '　L で音声' : ''}</span><span class="sp"></span>
+    <div class="pj-foot"><button id="pjx">✕ 終わる</button><button id="pjfs">⛶ 全画面</button><span class="pj-hint">← → で前後　H でヒント　スペースで答え${zl.length ? '　Z で図' : ''}${isQ && lisOf(s.q) ? '　L で音声' : ''}</span><span class="sp"></span>
       <button id="pjp"${PJ.cur ? '' : ' disabled'}>‹ 前</button>
       ${isQ && !PJ.show && projHints(s.q).length ? `<button id="pjh" class="pj-hb">${projHintLabel(s.q)}</button>` : ''}
-      ${isQ || isS || s.k === 'zu' ? `<button id="pja" class="pj-show${PJ.show ? ' on' : ''}">${PJ.show ? '答えをかくす' : '答えを見せる'}</button>` : ''}
+      ${zv ? `<button id="pjz0" class="pj-zb">問題にもどる</button>${zv < zl.length ? '<button id="pjz1" class="pj-zb">次の図（' + (zv + 1) + '／' + zl.length + '）</button>' : ''}` : zl.length ? '<button id="pjz1" class="pj-zb">📊 図を見る</button>' : ''}
+      ${isQ || isS || s.k === 'zu' ? `<button id="pja" class="pj-show${on ? ' on' : ''}">${on ? '答えをかくす' : '答えを見せる'}</button>` : ''}
       ${isP && s.n < s.items.length ? `<button id="pjm" class="pj-hb" title="早く終わった人・もっと練習したいとき">＋${s.items.length - s.n}問</button>` : ''}
       ${isP ? `<button id="pja" class="pj-show${PJ.show >= s.n ? ' on' : ''}">${PJ.show >= s.n ? '答えをかくす' : '答えを1つ出す（' + ((PJ.show || 0) + 1) + '／' + s.n + '）'}</button>` : ''}
       ${isR ? `<button id="pja" class="pj-show${PJ.show >= s.items.length ? ' on' : ''}">${PJ.show >= s.items.length ? '答えをかくす' : '答えを1つ出す（' + ((PJ.show || 0) + 1) + '／' + s.items.length + '）'}</button>` : ''}
@@ -1910,6 +1921,7 @@ function projRender() {
   document.getElementById('pjp').onclick = () => projGo(-1);
   document.getElementById('pjn').onclick = () => projGo(1);
   if (isQ) lisBind(s.q);
+  const z0 = document.getElementById('pjz0'), z1 = document.getElementById('pjz1'); if (z0) z0.onclick = () => projZuStep(0); if (z1) z1.onclick = () => projZuStep(zv + 1);
   const hb = document.getElementById('pjh'); if (hb) hb.onclick = projHintStep;
   const a = document.getElementById('pja'); if (a) a.onclick = projAnsStep;
   const mb = document.getElementById('pjm'); if (mb) mb.onclick = () => { s.n = s.items.length; projRender(); };
@@ -1926,6 +1938,7 @@ const PROJ_SEC = 10;
 function projTimeFor() { return PROJ_SEC; }
 /** 答え：ふつうの問題は出す／かくす。類題は押すたびに1問ずつ出し、全部出たら次の1回でかくす */
 function projAnsStep() {
+  if (PJ.zv) { PJ.zs = !PJ.zs; projRender(); return; }
   const s = PJ.slides[PJ.cur];
   if (s.k === 'q' || s.k === 'st' || s.k === 'zu') PJ.show = !PJ.show;
   else if (s.k === 'sp') PJ.show = (PJ.show || 0) >= s.n ? 0 : (PJ.show || 0) + 1;
@@ -1959,7 +1972,7 @@ setInterval(() => {
 function projGo(n) {
   const c = PJ.cur + n;
   if (c < 0 || c >= PJ.slides.length) return;
-  lisStop(); PJ.cur = c; PJ.show = false; PJ.hint = 0; PJ.scr = false; projRender();
+  lisStop(); PJ.cur = c; PJ.show = false; PJ.zv = 0; PJ.hint = 0; PJ.scr = false; projRender();
 }
 /** ヒント：問題の「ヒント」の列（なければ講師が最初に聞くこと）。ボタンを押すたびに1つずつ出し、全部出たら次の1回でかくす */
 function projHints(q) { return (q.hint || []).length ? q.hint : q.ask ? [q.ask] : []; }
@@ -1969,7 +1982,7 @@ function projHintLabel(q) {
   return '💡 ヒント' + (n > 1 ? (k ? 'をもう1つ' : '') + '（' + (k + 1) + '／' + n + '）' : '');
 }
 function projHintStep() {
-  const s = PJ.slides[PJ.cur]; if (s.k !== 'q' || PJ.show) return;
+  const s = PJ.slides[PJ.cur]; if (s.k !== 'q' || PJ.show || PJ.zv) return;
   const n = projHints(s.q).length; if (!n) return;
   PJ.hint = (PJ.hint || 0) >= n ? 0 : (PJ.hint || 0) + 1; projRender();
 }
@@ -1994,7 +2007,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'Enter') { e.preventDefault(); projGo(1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') { e.preventDefault(); projGo(-1); }
   else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); projHintStep(); }
-  else if (e.key === 't' || e.key === 'T') { e.preventDefault(); projTimeToggle(); }
+  else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); projZuStep((PJ.zv || 0) >= projZuList().length ? 0 : (PJ.zv || 0) + 1); }
+  else if (e.key === 't' || e.key === 'T') { e.preventDefault(); if (!PJ.zv) projTimeToggle(); }
   else if (e.key === 'l' || e.key === 'L') { const q = PJ.slides[PJ.cur].q; if (PJ.slides[PJ.cur].k === 'q' && lisOf(q)) { e.preventDefault(); if (LIS.on) lisStop(); else lisPlay(q, 2, LIS_N); } }
   else if (e.key === ' ' || e.key === 'a' || e.key === 'ArrowDown') { e.preventDefault(); projAnsStep(); }
 });
@@ -2361,6 +2375,107 @@ const SA = 12, TS = (x, y, s, o = {}) => T(x, y, s, Object.assign({ an: 'start',
     { t: '対照実験（条件を変えて比べる）', s: V(210, VL(220, 204), tb(60, 'A', '#fff', '＋ だ液'), tb(280, 'B', '#fff', '＋ 水'), T(110, 146, '40℃ の湯に10分 → ヨウ素液', { s: 12 }), T(330, 146, '40℃ の湯に10分 → ヨウ素液', { s: 12 }), T(76, 172, '色は'), Z(140, 173, '変化しない'), T(296, 172, '色は'), Z(350, 173, '青紫色'), T(110, 200, 'デンプンが', { s: 12, an: 'end' }), Z(144, 201, 'ない', 12), T(330, 200, 'デンプンが', { s: 12, an: 'end' }), Z(364, 201, 'ある', 12)),
       n: ['わかること：{デンプン} を変化させたのは、水ではなく、だ液のはたらき'.replace('{デンプン}', 'デンプン'), '変える条件は {1つ} だけ。ほかの条件（量・温度・時間）は {そろえる}', '40℃にする理由：だ液は、ヒトの {体温} に近い温度でよくはたらくから'] }];
 }
+{
+const S0 = '#cbd5e1', PI = '#fee2e2', B0 = '#dbeafe';
+const at = (x, y, r, d) => [n1(x + r * Math.cos(rad(d))), n1(y - r * Math.sin(rad(d)))];
+const AN = (x, y, r, a, b, o = {}) => { const p = at(x, y, r, a), q = at(x, y, r, b), arc = `A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 0 ${q[0]} ${q[1]}`; return PT(o.f ? `M${x} ${y}L${p[0]} ${p[1]}${arc}Z` : `M${p[0]} ${p[1]}${arc}`, { c: o.c || RD, w: o.w || 2, f: o.f }); };
+const TL = (x, y, s, o = {}) => T(x, y, s, Object.assign({ an: 'start' }, o));
+const tick = (a, b) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, t = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2; return L(mx - 6 * Math.cos(t), my - 6 * Math.sin(t), mx + 6 * Math.cos(t), my + 6 * Math.sin(t), { c: RD, w: 2 }); };
+const reg = (n, x, y, r, s = 90) => seq(n).map(i => at(x, y, r, s + 360 * i / n));
+const GR0 = (o, u, X, Y, f, a, b, c = BL) => A(o[0] + X[0] * u[0], o[1], o[0] + X[1] * u[0], o[1], { w: 1.2 }) + A(o[0], o[1] - Y[0] * u[1], o[0], o[1] - Y[1] * u[1], { w: 1.2 }) + T(o[0] + X[1] * u[0] + 8, o[1] + 5, 'x') + T(o[0] + 10, o[1] - Y[1] * u[1] + 6, 'y') + T(o[0] - 8, o[1] + 13, 'O', { s: 11 }) +
+  PT('M' + seq(41).map(i => { const x = a + (b - a) * i / 40; return n1(o[0] + x * u[0]) + ' ' + n1(o[1] - f(x) * u[1]); }).join('L'), { c: c, w: 2.5 });
+const big = (x, y, s, o = {}) => T(x, y, s, Object.assign({ s: 22 }, o));
+const DOT = (x, y) => C(x, y, 4, RD, RD, 1), DS = (a, b, c, d) => L(a, b, c, d, { d: 1, c: '#64748b' });
+
+{ const pie = (r, ang, whole, fr, ans, f) => V(214, C(100, 88, 68, f || 'none', f ? K : RD, f ? 1.5 : 3), L(100, 88, 168, 88), T(134, 82, r + ' cm'), T(100, 180, '円ぜんぶ', { s: 12 }), T(100, 202, whole, { b: 1 }), A(190, 88, 240, 88, { w: 3 }), Z(214, 72, fr), C(330, 88, 68, 'none', S0, 1),
+    PT((p => `M330 88L330 20A68 68 0 0 1 ${p[0]} ${p[1]}Z`)(at(330, 88, 68, 90 - ang)), { f: f || '#fff' }), PT((p => `M330 20A68 68 0 0 1 ${p[0]} ${p[1]}`)(at(330, 88, 68, 90 - ang)), { c: f ? K : RD, w: f ? 1.5 : 4 }), T(...at(330, 95, 36, 90 - ang / 2), ang + '°'), T(330, 180, '中心角 ' + ang + '° のおうぎ形', { s: 12 }), Z(330, 204, ans));
+  Z1['おうぎ形'] = [
+    { t: '円のまわりの長さと面積', s: V(212, C(110, 84, 64, 'none', RD, 4), L(110, 84, 174, 84), T(142, 78, '5 cm'), C(110, 84, 2.5, K), T(110, 176, 'まわりの長さ', { s: 12 }), Z(110, 200, '10π cm'), C(330, 84, 64, PI), L(330, 84, 394, 84), T(362, 78, '5 cm'), C(330, 84, 2.5, K), T(330, 176, '面積', { s: 12 }), Z(330, 200, '25π cm²')),
+      n: ['まわりの長さは「{直径}×π」、面積は「半径×半径×π」'] },
+    { t: '弧の長さは、円のまわりの何分の1？', s: pie(6, 60, 'まわり 12π cm', '×1/6', '弧 2π cm'), n: ['中心角 ÷ {360} が、円ぜんぶに対する割合', '弧の長さ ＝ {円周} × 割合'] },
+    { t: 'おうぎ形の面積は、円の何分の1？', s: pie(6, 120, '面積 36π cm²', '×1/3', '面積 12π cm²', PI), n: ['割合の出し方は、弧の長さと {同じ}', 'おうぎ形の面積 ＝ {円の面積} × 割合'] }];
+}
+Z1['二等辺三角形'] = [
+  { t: '二等辺三角形の角', s: V(178, PO([[220, 16], [156, 153], [284, 153]], '#f8fafc'), tick([220, 16], [156, 153]), tick([220, 16], [284, 153]), AN(220, 16, 22, 245, 295), AN(156, 153, 20, 0, 65), AN(284, 153, 20, 115, 180), T(220, 60, '50°'), T(192, 146, '65°'), T(248, 146, '65°'), L(236, 24, 296, 34, { c: '#94a3b8', w: 1 }), Z(320, 40, '頂角'), Z(112, 150, '底角'), Z(328, 150, '底角')),
+    n: ['下の2つの角は、いつも {等しい}', '下の角1つ ＝（{180°} − 上の角）÷ 2'] },
+  { t: '外角を求める', s: V(178, PO([[170, 16], [120, 153], [220, 153]], '#f8fafc'), L(220, 153, 400, 153), tick([170, 16], [120, 153]), tick([170, 16], [220, 153]), AN(170, 16, 24, 250, 290), T(170, 62, '40°'), AN(220, 153, 26, 0, 110, { c: BL }), Z(186, 146, '70°'), Z(284, 134, '110°'), T(170, 12, 'A', { s: 11 }), T(110, 160, 'B'), T(222, 170, 'C'), T(284, 112, '外角', { c: BL, s: 12 })),
+    n: ['① まず、内がわの角（底角）を出す', '② 外角と、となりの内角は、たして {180°}'] }];
+{ const P = [[150, 34], [350, 34], [290, 150], [90, 150]], nm = T(142, 28, 'A') + T(360, 30, 'D') + T(300, 164, 'C') + T(80, 164, 'B');
+  Z1['平行四辺形'] = [
+    { t: '平行四辺形の4つの角', s: V(172, PO(P, '#f8fafc'), nm, AN(150, 34, 18, 243, 360), AN(290, 150, 18, 63, 180), AN(90, 150, 18, 0, 63, { c: BL }), AN(350, 34, 18, 180, 243, { c: BL }), T(182, 60, '115°'), Z(250, 140, '115°'), Z(134, 142, '65°'), Z(308, 56, '65°')),
+      n: ['向かい合う角は {等しい}', 'となり合う角は、たして {180°}'] },
+    { t: '平行四辺形の辺と対角線', s: V(178, PO(P, '#f8fafc'), nm, L(150, 34, 290, 150, { c: RD }), L(350, 34, 90, 150, { c: BL }), T(220, 82, 'O'), T(94, 92, '5 cm'), T(190, 168, '8 cm'), Z(250, 26, '8 cm'), Z(352, 104, '5 cm'), T(166, 78, '4 cm', { c: RD }), Z(279, 116, '4 cm')),
+      n: ['向かい合う辺の長さは {等しい}', '対角線は、それぞれの {中点} で交わる（O で半分ずつ）'] }];
+}
+{ const tb = (xs, ys, up, dn, r) => V(190, R(16, 62, 300, 34, B0), R(16, 96, 300, 34, '#fff'), L(66, 62, 66, 130), T(41, 84, 'x', { b: 1 }), T(41, 118, 'y', { b: 1 }), xs.map((v, i) => T(98 + i * 62, 84, v, { s: 15 }) + T(98 + i * 62, 118, ys[i], { s: 15 })), PT('M98 56Q129 26 158 54', { c: RD, w: 2 }), HD(160, 57, 1.05, RD), T(129, 32, up, { c: RD }), PT('M98 136Q129 166 158 138', { c: RD, w: 2 }), HD(160, 135, -1.05, RD), dn, r);
+  Z1['比例'] = [
+    { t: '表から、比例の式を作る', s: tb([1, 2, 3, 4], [3, 6, 9, 12], '2倍', T(129, 174, '2倍', { c: RD }), [T(378, 50, 'y÷x は、いつも', { s: 12 }), Z(378, 74, '3'), T(378, 112, 'だから、式は', { s: 12 }), Z(378, 138, 'y＝3x')]), n: ['いつも同じになる y÷x の値を {比例定数} といい、a で表す'] },
+    { t: '式を作ってから、y の値を出す', s: V(204, GR0([44, 180], [32, 18], [-.4, 5.4], [-.4, 9.3], x => 2 * x, 0, 4.5), DS(140, 180, 140, 72), DS(44, 72, 140, 72), DS(172, 180, 172, 36), DS(44, 36, 172, 36), DOT(140, 72), DOT(172, 36), T(140, 196, '3'), T(172, 196, '4'), T(32, 77, '6'), Z(22, 41, '8'), TL(232, 50, '① a ＝ 6÷3 ＝'), Z(362, 50, '2'), TL(232, 96, '② 式は'), Z(318, 96, 'y＝2x'), TL(232, 142, '③ x＝4 を入れて y＝'), Z(410, 142, '8')), n: ['比例のグラフは、{原点} を通る直線になる'] }];
+  Z1['反比例'] = [
+    { t: '表から、反比例の式を作る', s: tb([1, 2, 3, 6], [6, 3, 2, 1], '2倍', Z(129, 178, '1/2倍'), [T(378, 50, 'x×y は、いつも', { s: 12 }), Z(378, 74, '6'), T(378, 112, 'だから、式は', { s: 12 }), Z(378, 138, 'y＝6/x')]), n: ['比例は y÷x が、反比例は x×y が、いつも同じ。この数を {比例定数} という'] },
+    { t: '式を作ってから、y の値を出す', s: V(204, GR0([44, 180], [30, 13], [-.4, 5.8], [-.4, 12.6], x => 12 / x, 1.02, 5.4), DS(104, 180, 104, 102), DS(44, 102, 104, 102), DS(164, 180, 164, 141), DS(44, 141, 164, 141), DOT(104, 102), DOT(164, 141), T(104, 196, '2'), T(164, 196, '4'), T(32, 107, '6'), Z(22, 146, '3'), TL(232, 50, '① a ＝ 2×6 ＝'), Z(362, 50, '12'), TL(232, 96, '② 式は'), Z(324, 96, 'y＝12/x'), TL(232, 142, '③ x＝4 を入れて y＝'), Z(410, 142, '3')), n: ['反比例のグラフは、なめらかな曲線（{双曲線}）になる'] }];
+}
+Z1['比例と反比例の利用'] = [
+  { t: '1分に 3 L ずつ水を入れる（x 分後に y L）', s: V(176, [[1, 3], [2, 6], [3, 9], [5, 15]].map(([m, v], i) => { const x = 22 + i * 108, h = v * 5.4; return R(x, 114 - h, 70, h, '#93c5fd', '#93c5fd') + PT(`M${x} 22V114H${x + 70}V22`, { w: 2.5 }) + T(x + 35, 134, 'x＝' + m) + (m < 5 ? T(x + 35, 158, 'y＝' + v) : Z(x + 35, 158, 'y＝15')); }), T(326, 74, '…', { s: 18 })),
+    n: ['x が2倍、3倍になると、y も2倍、3倍になる → {比例}', '式は {y＝3x}'] },
+  { t: '面積が 24 cm² の長方形（縦 x cm、横 y cm）', s: V(166, [[34, 2, 12, 1], [218, 4, 6, 0], [348, 8, 3, 1]].map(([x, a, b, z]) => R(x + 14, 126 - a * 12, b * 12, a * 12, '#dcfce7', GR) + T(x, 131 - a * 6, a, { b: 1 }) + (z ? Z(x + 14 + b * 6, 152, b + ' cm') : T(x + 14 + b * 6, 152, b + ' cm')) + T(x + 14 + b * 6, 130 - a * 6, '24', { s: 12, c: GR })), T(120, 40, '数字は 縦・横・面積', { s: 11, c: '#475569' })),
+    n: ['縦×横 が、いつも同じ数になる → {反比例}', '式は {y＝24/x}'] }];
+{ const pn = (x, i) => { const p = [x + 17.5, 52], q = [x - 17.5, 112], f = { f: '#fecaca' }; return L(x - 58, 52, x + 58, 52, { w: 2 }) + L(x - 58, 112, x + 58, 112, { w: 2 }) + L(x + 35, 22, x - 35, 142, { w: 2 }) + [AN(...p, 18, 0, 59.7, f), AN(...p, 18, 180, 239.7, f), AN(...p, 18, 239.7, 360, f)][i] + AN(...q, 18, 0, 59.7, i === 2 ? { f: B0, c: BL } : f) + T(x - 64, 56, 'ℓ', { s: 12 }) + T(x - 66, 116, 'm', { s: 12 }); };
+  Z1['平行線と角'] = [
+    { t: '2本の直線が交わってできる角', s: V(178, L(70, 90, 370, 90, { w: 2 }), L(250, 8, 190, 172, { w: 2 }), AN(220, 90, 24, 0, 70, { f: '#fecaca' }), AN(220, 90, 24, 180, 250, { f: '#fecaca' }), AN(220, 90, 30, 70, 180, { c: BL }), T(268, 78, '70°'), Z(168, 116, '70°'), Z(160, 70, '110°')),
+      n: ['向かい合う角を {対頂角} といい、大きさは等しい', 'となり合う角は、たして {180°}（一直線）'] },
+    { t: '2本の直線 ℓ・m と、ななめの直線がつくる角', s: V(200, pn(80, 0), pn(224, 1), pn(368, 2), Z(80, 170, '同位角'), T(80, 192, '等しい（F の形）', { s: 12 }), Z(224, 170, '錯角'), T(224, 192, '等しい（Z の形）', { s: 12 }), T(368, 168, '同じ側の内側', { s: 12 }), T(346, 192, 'たして', { s: 12 }), Z(396, 192, '180°')),
+      n: ['この3つが使えるのは、2本の直線が {平行} のときだけ'] }];
+}
+{ const poly = (n, x) => { const p = reg(n, x, 66, 54, n === 4 ? 135 : 90); return PO(p, '#f8fafc') + seq(n - 3).map(i => L(...p[0], ...p[i + 2], { c: RD, d: 1 })).join(''); }, P5 = reg(5, 108, 100, 58);
+  const ext = P5.map((p, i) => { const q = P5[(i + 1) % 5], dx = (q[0] - p[0]) * .5, dy = (q[1] - p[1]) * .5, a = Math.atan2(p[1] - q[1], q[0] - p[0]) * 180 / Math.PI; return L(q[0], q[1], q[0] + dx, q[1] + dy, { c: '#64748b' }) + AN(q[0], q[1], 17, a, a + 72, { f: B0, c: BL }); }).join('');
+  Z1['多角形の角'] = [
+    { t: '三角形の内角と外角', s: V(174, PO([[180, 18], [60, 150], [250, 150]], '#f8fafc'), L(250, 150, 400, 150), AN(180, 18, 24, 228, 298), AN(60, 150, 26, 0, 48), AN(250, 150, 24, 0, 118, { c: BL }), T(176, 62, '70°'), T(106, 144, '48°'), Z(208, 144, '62°'), Z(308, 134, '118°'), T(308, 110, '外角', { c: BL, s: 12 })),
+      n: ['三角形の3つの角をたすと {180°}', '外角は、となり合わない2つの角を {たした} ものと同じ'] },
+    { t: '1つの頂点から線を引いて、三角形に分ける', s: V(172, poly(4, 75), poly(5, 220), poly(6, 365), T(75, 140, '三角形が 2つ', { s: 12 }), T(220, 140, '三角形が 3つ', { s: 12 }), T(348, 140, '三角形が', { s: 12 }), Z(394, 140, '4つ'), T(75, 164, '360°', { b: 1 }), T(220, 164, '540°', { b: 1 }), Z(365, 164, '720°')),
+      n: ['三角形の数は、いつも 頂点の数より {2} 少ない', '内角の和 ＝ {180°} × 三角形の数'] },
+    { t: '正五角形の1つの角', s: V(182, ext, PO(P5, '#f8fafc'), TL(224, 34, '青い角（外角）を全部たすと'), Z(320, 58, '360°'), TL(224, 90, '外角1つ ＝ 全部の和 ÷ 5 ＝'), Z(408, 112, '72°'), TL(224, 146, '内角1つ ＝ 180° − 外角 ＝'), Z(408, 168, '108°')),
+      n: ['外角の和は、何角形でもいつも {同じ}。だから、先に外角を出すと早い'] }];
+}
+{ const fr = (x, a, b, w = 46) => a + L(x - w / 2, 66, x + w / 2, 66, { w: 2 }) + b;
+  Z1['計算・式'] = [
+    { t: '計算の順番（線の下に出た数で、次の計算をする）', s: V(172, big(90, 34, '5'), big(126, 34, '−'), big(162, 34, '2'), big(198, 34, '×'), big(258, 34, '(−3)²'), L(226, 44, 292, 44, { c: RD, w: 3 }), T(312, 48, '①', { c: RD }), Z(258, 70, '9', 16), L(150, 84, 292, 84, { c: BL, w: 3 }), T(312, 88, '②', { c: BL }), Z(220, 110, '18', 16), L(78, 124, 292, 124, { c: GR, w: 3 }), T(312, 128, '③', { c: GR }), Z(184, 152, '−13', 16)),
+      n: ['順番：2乗 → {かけ算・わり算} → たし算・ひき算', '(−3)² は (−3)×(−3)。でも、−3² は 3 だけを2乗するので {−9}'] },
+    { t: 'かっこの前の数を、中の全部にかける', s: V(170, big(120, 88, '−2'), big(150, 88, '('), big(182, 88, 'a'), big(236, 88, '− 4b'), big(280, 88, ')'), PT('M118 66Q150 34 180 64', { c: RD, w: 2 }), HD(182, 68, 1.1, RD), PT('M118 66Q170 -8 242 62', { c: BL, w: 2 }), HD(245, 66, .95, BL), A(182, 98, 182, 126, { c: RD, w: 2 }), A(242, 98, 242, 126, { c: BL, w: 2 }), T(130, 150, '＝', { s: 18 }), Z(182, 150, '−2a', 16), Z(246, 150, '＋8b', 16)),
+      n: ['かっこの前がマイナスのときは、中の符号が全部 {変わる}'] },
+    { t: '√を小さくしてから、たす', s: V(170, R(46, 24, 80, 80, '#fef3c7'), L(86, 24, 86, 104), L(46, 64, 126, 64), [[66, 48], [106, 48], [66, 88], [106, 88]].map(p => T(...p, '2')), T(24, 68, '√8'), T(66, 122, '√2', { c: RD }), T(106, 122, '√2', { c: RD }), T(56, 154, '√8 ＝'), Z(106, 154, '2√2'), T(86, 14, '面積 8 の正方形', { s: 11 }), [0, 1, 2].map(i => R(206 + i * 60, 66, 60, 16, i < 2 ? '#fef3c7' : B0) + T(236 + i * 60, 60, '√2', { s: 12, c: RD })), PT('M206 88V96H325V88', { w: 1 }), T(266, 112, '√8'), PT('M327 88V96H386V88', { w: 1 }), T(356, 112, '√2'), T(266, 154, '√8 ＋ √2 ＝'), Z(340, 154, '3√2')),
+      n: ['√の中が同じになったら、√の {前の数} だけをたす（√の中どうしは、たせない）'] },
+    { t: '分母の√を消す', s: V(110, fr(60, big(60, 56, '6'), big(60, 90, '√3')), T(104, 72, '×', { s: 20 }), fr(146, big(146, 56, '√3', { c: RD }), big(146, 90, '√3', { c: RD })), T(192, 72, '＝', { s: 20 }), fr(240, big(240, 56, '6√3'), Z(240, 92, '3', 18), 56), T(290, 72, '＝', { s: 20 }), Z(348, 74, '2√3', 18)),
+      n: ['√3×√3 で、分母の√が消える', '分母と分子に {同じ数} をかけるので、大きさは変わらない'] },
+    { t: '(x＋3)² を、正方形の面積で考える', s: V(176, R(60, 28, 90, 90, B0), R(150, 28, 40, 90, '#dcfce7'), R(60, 118, 90, 40, '#dcfce7'), R(150, 118, 40, 40, '#fef3c7'), T(105, 80, 'x²', { s: 18 }), Z(170, 78, '3x'), Z(105, 143, '3x'), Z(170, 143, '9'), T(105, 20, 'x'), T(170, 20, '3'), T(46, 78, 'x'), T(46, 143, '3'), TL(230, 60, '4つの部分をたすと'), T(246, 100, 'x²'), T(270, 100, '＋'), Z(306, 100, '6x', 15), T(342, 100, '＋'), Z(374, 100, '9', 15)),
+      n: ['まん中の項を忘れない。同じ形の長方形が {2つ} できる', '(x＋a)(x−a) のときは、まん中の項が消えて x²−a²'] },
+    { t: 'x²＋5x＋6 を、長方形にならべかえる', s: V(176, R(60, 28, 80, 80, B0), R(140, 28, 60, 80, '#dcfce7'), R(60, 108, 80, 40, '#dcfce7'), R(140, 108, 60, 40, '#fef3c7'), T(100, 74, 'x²', { s: 18 }), T(170, 133, '6', { s: 16 }), T(100, 20, 'x'), Z(170, 20, '3'), T(48, 74, 'x'), Z(34, 133, '2'), TL(226, 34, 'かけて 6 になる2つの数'), TL(236, 62, '1 と 6 → たして 7', { c: '#64748b' }), T(380, 62, '×', { c: RD, b: 1 }), Z(246, 92, '2'), T(270, 92, 'と'), Z(294, 92, '3'), T(352, 92, '→ たして 5'), T(404, 92, '○', { c: GR, b: 1 }), T(238, 138, '答え'), Z(322, 138, '(x＋2)(x＋3)')),
+      n: ['「かけて ＋6、たして ＋5」になる2つの数をさがす', '最後に {展開} して、もとの式にもどるか確かめる'] }];
+}
+{ const bal = (x, l, r) => { const bx = (cx, k, n) => { const w = k * 20 + (n ? Math.ceil(n / 2) * 11 : 0); let s = seq(k).map(i => R(cx - w / 2 + i * 20, 68, 18, 18, '#fcd34d') + T(cx - w / 2 + i * 20 + 9, 82, 'x')).join(''); return s + seq(n).map(i => C(cx - w / 2 + k * 20 + 6 + (i >> 1) * 11, i % 2 ? 70 : 81, 4.6, '#93c5fd', BL, 1)).join(''); }; return L(x - 94, 88, x - 14, 88, { w: 3 }) + L(x + 14, 88, x + 94, 88, { w: 3 }) + L(x - 54, 88, x - 54, 98) + L(x + 54, 88, x + 54, 98) + L(x - 54, 98, x + 54, 98, { w: 3 }) + PO([[x, 98], [x - 12, 122], [x + 12, 122]], '#e2e8f0') + bx(x - 54, ...l) + bx(x + 54, ...r); };
+  const bar = (x, y, w, t, f) => R(x, y, w, 24, f) + T(x + w / 2, y + 17, t, { b: 1 });
+  Z1['方程式と文章題'] = [
+    { t: 'てんびんで考える（丸1つが 1）', s: V(180, bal(106, [3, 2], [1, 8]), bal(334, [2, 0], [0, 6]), T(106, 148, '3x＋2 ＝ x＋8'), T(220, 26, '両方から、x を1つと、丸を2つとる', { s: 12, c: RD }), PT('M130 40Q220 20 300 44', { c: RD, w: 2 }), HD(304, 46, .4, RD), T(310, 148, '2x ＝'), Z(354, 148, '6'), T(310, 172, 'x ＝'), Z(354, 172, '3')),
+      n: ['＝ をこえて移すと、{符号} が変わる：3x−x ＝ 8−2', '最後に、x の前の数で両辺を {わる}'] },
+    { t: '2つの式をたして、1つの文字を消す', s: V(178, bar(60, 16, 100, 'x', '#fcd34d'), T(174, 33, '＋'), bar(188, 16, 40, 'y', '#93c5fd'), T(262, 33, '＝ 7'), bar(60, 54, 100, 'x', '#fcd34d'), T(174, 71, '−'), bar(188, 54, 40, 'y', '#93c5fd'), T(262, 71, '＝ 3'), L(30, 90, 300, 90, { w: 2 }), T(40, 71, '＋)'), bar(30, 102, 100, 'x', '#fcd34d'), bar(130, 102, 100, 'x', '#fcd34d'), T(248, 119, '＝'), Z(278, 119, '10'), T(60, 160, 'だから x ＝'), Z(122, 160, '5'), T(230, 160, '上の式に入れて y ＝'), Z(318, 160, '2'), TL(300, 52, '＋y と −y は', { s: 12, c: RD }), TL(300, 70, 'たすと消える', { s: 12, c: RD })),
+      n: ['消したい文字の前の数をそろえる。符号が {反対} ならたす、{同じ} ならひく'] },
+    { t: '(x＋2)(x−6)＝0 の解き方', s: V(166, big(220, 34, '(x＋2)(x−6)＝0', { s: 20 }), A(180, 46, 120, 74, { c: RD, w: 2.5 }), A(252, 46, 320, 74, { c: BL, w: 2.5 }), T(112, 96, 'x＋2＝0', { s: 16 }), T(328, 96, 'x−6＝0', { s: 16 }), T(220, 96, 'または'), A(112, 106, 112, 126), A(328, 106, 328, 126), Z(112, 150, 'x＝−2', 15), Z(328, 150, 'x＝6', 15)),
+      n: ['かけて 0 になるのは、どちらかが {0} のとき', '答えは、かっこの中の数と {符号} が反対になる'] },
+    { t: '2x²＋3x−1＝0 を、解の公式でとく', s: V(196, big(140, 32, '2', { c: RD }), big(162, 32, 'x²'), big(204, 32, '＋3', { c: BL }), big(236, 32, 'x'), big(272, 32, '−1', { c: GR }), big(316, 32, '＝0'), A(138, 42, 100, 66, { c: RD }), A(208, 42, 216, 66, { c: BL }), A(274, 42, 326, 66, { c: GR }), T(84, 88, 'a ＝'), Z(120, 88, '2'), T(200, 88, 'b ＝'), Z(236, 88, '3'), T(312, 88, 'c ＝'), Z(352, 88, '−1'), T(136, 126, '√ の中：b²−4ac ＝'), Z(224, 126, '17'), T(82, 170, 'x ＝'), T(168, 160, '−b ± √(b²−4ac)', { s: 13 }), L(112, 166, 224, 166), T(168, 182, '2a'), T(246, 170, '＝'), Z(320, 170, '(−3±√17)/4')),
+      n: ['a、b、c は、{符号} もいっしょに読み取る', '√の中を先に計算しておくと、まちがえにくい'] }];
+}
+Z1['関数（一次関数・y＝ax²）'] = [
+  { t: '直線のグラフと式', s: V(190, GR0([110, 150], [30, 22], [-2.6, 3], [-1.4, 6.4], x => 2 * x + 1, -1.1, 2.5), DOT(110, 128), DOT(140, 84), DOT(170, 40), L(140, 84, 170, 84, { c: RD, w: 2 }), L(170, 84, 170, 40, { c: RD, w: 2 }), T(182, 100, '1 ふえる', { c: RD, s: 12 }), T(204, 66, '2 ふえる', { c: RD, s: 12 }), L(80, 118, 104, 126, { c: '#94a3b8', w: 1 }), Z(56, 118, '切片'), T(340, 36, 'y ＝ ax ＋ b', { s: 17 }), T(340, 64, 'a は、x が1ふえたときの y の増え方', { s: 10.5 }), Z(340, 86, '傾き'), T(340, 116, 'b は、y 軸と交わる所の y', { s: 11 }), Z(340, 138, '切片'), T(276, 174, '式は'), Z(340, 174, 'y＝2x＋1')),
+    n: ['a ＝（y の増え方）÷（{x} の増え方）'] },
+  { t: 'グラフが通る点から、a を求める', s: V(190, GR0([112, 170], [28, 16], [-2.9, 3.1], [-.6, 9.8], x => 2 * x * x, -2.15, 2.15), DOT(56, 42), DS(56, 42, 112, 42), DS(56, 42, 56, 170), T(56, 184, '−2'), T(122, 46, '8'), T(26, 62, '(−2, 8)', { s: 12 }), TL(236, 40, 'y ＝ ax² に x と y を入れる'), TL(236, 76, '8 ＝ a × (−2)²'), TL(236, 112, '(−2)² ＝'), Z(336, 112, '4'), TL(236, 150, 'だから a ＝'), Z(332, 150, '2')),
+    n: ['x は、先に {2乗} してから a にかける', 'グラフは、{y} 軸をはさんで左右が同じ形'] },
+  { t: 'a を求めてから、別の y を出す', s: V(190, GR0([112, 170], [20, 16], [-4.8, 4.9], [-.6, 9.8], x => x * x / 2, -4.2, 4.2), DOT(192, 42), DS(192, 42, 112, 42), DS(192, 42, 192, 170), DOT(72, 138), DS(72, 138, 112, 138), DS(72, 138, 72, 170), T(192, 184, '4'), T(72, 184, '−2'), T(100, 46, '8'), TL(240, 50, '① 8 ＝ a × 4²'), TL(256, 78, 'a ＝'), Z(308, 78, '1/2'), TL(240, 122, '② x＝−2 を入れると'), TL(256, 150, 'y ＝'), Z(308, 150, '2')),
+    n: ['x が −2 でも 2 でも、y の値は {同じ}'] },
+  { t: 'y＝x² で、x が 1 から 3 まで増えるとき', s: V(196, GR0([64, 176], [32, 16.5], [-1.6, 4], [-.6, 10.1], x => x * x, -1.5, 3.12), L(96, 159.5, 160, 159.5, { c: RD, w: 2 }), L(160, 159.5, 160, 27.5, { c: RD, w: 2 }), L(96, 159.5, 160, 27.5, { c: GR, w: 2 }), DOT(96, 159.5), DOT(160, 27.5), T(96, 190, '1'), T(160, 190, '3'), TL(168, 162, '2 ふえる', { c: RD, s: 12 }), Z(186, 98, '8'), TL(206, 98, 'ふえる', { c: RD, s: 12 }), T(346, 46, '変化の割合 ＝'), T(346, 76, '（y の増え方）÷（x の増え方）', { s: 11 }), Z(346, 106, '4', 16)),
+    n: ['y は、はじめと終わりの値を出してから {ひき算} する', '変化の割合は、2点を結ぶ直線（緑）の {傾き} と同じ'] },
+  { t: 'y＝x² で、x の変域が −3≦x≦2 のとき', s: V(196, GR0([116, 172], [24, 16], [-3.8, 3.6], [-.6, 10.1], x => x * x, -3.12, 3.12, S0), PT('M' + seq(31).map(i => { const x = -3 + i / 6; return n1(116 + x * 24) + ' ' + n1(172 - x * x * 16); }).join('L'), { c: BL, w: 3.5 }), L(44, 172, 164, 172, { c: BL, w: 5 }), L(116, 172, 116, 28, { c: RD, w: 5 }), DS(44, 28, 44, 172), DS(44, 28, 116, 28), DS(164, 108, 164, 172), DOT(44, 28), DOT(164, 108), DOT(116, 172), T(44, 190, '−3'), T(164, 190, '2'), TL(236, 50, '青い所だけを見る', { c: BL }), TL(236, 84, 'いちばん低い所 y ＝'), Z(384, 84, '0'), TL(236, 118, 'いちばん高い所 y ＝'), Z(384, 118, '9'), TL(236, 156, '答え'), Z(322, 156, '0≦y≦9')),
+    n: ['x の変域に 0 がふくまれるとき、グラフは {原点} を通る。はしの値だけで決めない'] }];
+}
 
 return Z1;
 })();
@@ -2423,7 +2538,7 @@ function stepPlanHtml(d) {
   const sts = STEPS[d.print.unit]; if (!sts || d.print.kind !== '授業') return '';
   const s60 = d.print.grade !== '中3', cut = Math.ceil(sts.length / 2), half = s60 ? Math.min(3, sts.length) : cut;
   const rest1 = (s60 ? 30 : 35) - half * 10, rest2 = (s60 ? 25 : 35) - (sts.length - half) * 10, nq = d.questions.length;
-  const li = (st, i) => `<li>ステップ${circ(i + 1)} ${esc(st.t)}（10分）：解説3分（例題 ${fmt(st.ex)}）→ 練習5問 5分 → 答え合わせ2分</li>`;
+  const li = (st, i) => `<li>ステップ${circ(i + 1)} ${esc(st.t)}（10分）：解説3分（図 → 例題 ${fmt(st.ex)}）→ 練習5問 5分 → 答え合わせ2分</li>`;
   return `<div class="plan"><div class="card1"><h3>ステップ授業の進め方（「📽 ステップで映す」を使う）</h3>
     <div class="small">1つ解説したら、すぐ練習5問。忘れる前に手を動かして定着させる。早く終わった生徒は (6)〜(10) を解く（画面の「＋5問」で答えも出せる）</div>
     <ol class="flow"><li>${s60 ? '【前半・30分】' : '【1コマ目・35分】'}</li>${sts.slice(0, half).map((st, i) => li(st, i)).join('')}${rest1 > 0 ? `<li>（${rest1}分）解き直し：×だった練習問題を、答えを見ないでもう一度</li>` : ''}<li>【休憩・5分】</li>
