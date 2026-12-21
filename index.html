@@ -719,7 +719,7 @@ async function showUnit() {
       ${u.point ? `<div class="small">${S.grade === "中3" ? "入試ポイント" : "指導ポイント"}：${esc(u.point)}</div>` : ''}
       ${u.script ? `<div class="small"><a href="${esc(u.script)}" target="_blank" rel="noopener">講師用台本をひらく</a></div>` : ''}
       ${packOn(u) ? `<div class="row" style="margin-top:8px"><button class="pri" id="packOpen" style="background:#b45309;border-color:#b45309">🖨 80分プリント</button>
-        <span class="small"><b class="who">1対1・1対2の授業向け</b><br>例題 → 練習（たっぷり）→ まぜた練習 → まとめ を、まとめて印刷します。番号を変えると、数字のちがう問題になります</span></div>` : ''}
+        <span class="small"><b class="who">1対1・1対2の授業向け</b><br>${ZU[u.unit] ? '図 → ' : ''}例題 → 練習（たっぷり）→ まぜた練習 → まとめ を、まとめて印刷します。番号を変えると、数字のちがう問題になります</span></div>` : ''}
       <div class="row" style="margin-top:8px"><button class="pri" id="projOpen" style="background:#0C447C;border-color:#0C447C">📽 授業で映す</button>
         <span class="small"><b class="who">学校で一度習った生徒・問題をどんどん解きたい生徒向け</b><br>プロジェクターに、ポイント → 板書 → ${ZU[u.unit] ? '図 → ' : ''}問題を1問ずつ大きく映します。答えはボタンで出します</span></div>
       ${STEPS[u.unit] ? `<div class="row" style="margin-top:8px"><button class="pri" id="projStep" style="background:#15803d;border-color:#15803d">📽 ステップで映す</button>
@@ -2489,13 +2489,18 @@ function zuMake(z, show) {
   const notes = z.n.map(t => esc(t).replace(/\{(.+?)\}/g, (m, w) => { const c = k(w); return show ? '<b class="zu-a">' + w + '</b>' : '<span class="zu-b">（ ' + c + ' ）</span>'; }));
   return { svg: svg, notes: notes, words: ws };
 }
+/** 図と説明と答えの線。from＝はじめの図の番号−1 */
+function zuFigs(zs, from) {
+  const ms = zs.map(z => zuMake(z, false));
+  return zs.map((z, i) => '<div class="zu"><div class="zu-t">図' + (from + i + 1) + '　' + esc(z.t) + '</div>' + ms[i].svg + ms[i].notes.map(t => '<div class="zu-n">・' + t + '</div>').join('') + '<div class="zu-l">' + ms[i].words.map((w, j) => '<span>' + ZU_K[j] + '<i></i></span>').join('') + '</div></div>').join('');
+}
 /** プリントの「図でわかる」のページ。key=true は答えの一覧 */
 function zuPaper(d, key) {
   const zs = ZU[d.print.unit]; if (!zs || d.print.kind !== '授業') return '';
   const ms = zs.map(z => zuMake(z, false));
   if (key) return '<div class="pq"><div><b>「図でわかる」の答え</b></div>' + zs.map((z, i) => '<div class="rkey"><b>図' + (i + 1) + ' ' + esc(z.t) + '</b>　' + ms[i].words.map((w, j) => ZU_K[j] + '：<span class="key">' + esc(w) + '</span>').join('　') + '</div>').join('') + '</div>';
   return '<div class="rui-pg zu-pg' + (zs.length > 2 ? ' z3' : '') + '"><div class="rui-h"><b>図でわかる：' + esc(d.print.unit.replace(/（.*）/, '')) + '</b>（ア、イ…に入ることばを書こう）<span class="rui-nm">名前 <span></span></span></div>' +
-    zs.map((z, i) => '<div class="zu"><div class="zu-t">図' + (i + 1) + '　' + esc(z.t) + '</div>' + ms[i].svg + ms[i].notes.map(t => '<div class="zu-n">・' + t + '</div>').join('') + '<div class="zu-l">' + ms[i].words.map((w, j) => '<span>' + ZU_K[j] + '<i></i></span>').join('') + '</div></div>').join('') + '</div>';
+    zuFigs(zs, 0) + '</div>';
 }
 // ▲図でわかる（理科）
 function paperStudent(d) {
@@ -3337,8 +3342,14 @@ function packText(t) { return fmt(t).replace(/[a-zA-Z]＝−?\d+(?![\d/])/g, m =
 function packGrid(list, from) {
   return '<div class="rgrid">' + list.map((x, j) => `<div><div>${x.fig ? '<div class="pf' + (x.draw || x.blanks || x.mv ? ' big' : '') + '">' + x.fig + '</div>' : ''}<span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div>${x.draw ? '' : x.blanks ? '<div class="ansline pk-bl' + (x.q ? ' pk-l1' : '') + '">' + [...'アイウエオカ'].slice(0, x.blanks).map(c => '<span>' + c + '<i></i></span>').join('') + '</div>' : '<div class="ansline' + (/^[A-Z].*[a-z]{2}.*[.?]$/.test(x.ans) ? ' pk-w' : '') + '">答え<span class="box"></span></div>'}</div>`).join('') + '</div>';
 }
+/** 図でわかるのページ（図は番号を変えても同じ）。4枚までは1ページ、5枚から上は3枚ずつ */
+function packZu(d) {
+  const zs = ZU[d.sum.print.unit] || [], n = zs.length > 4 ? 3 : 4; let h = '';
+  for (let k = 0; k < zs.length; k += n) h += `<div class="pk${zs.length > 2 ? ' z3' : ''}">${packHead('図でわかる' + (k ? '（つづき）' : ''), d.no, 0)}<div class="pk-ins">ア、イ…に入ることばや数を書こう</div>${zuFigs(zs.slice(k, k + n), k)}</div>`;
+  return h;
+}
 function packStudent(d, on) {
-  let h = '';
+  let h = on.fig ? packZu(d) : '';
   d.steps.forEach(s => {
     const t = 'ステップ' + circ(s.i + 1) + ' ' + esc(s.st.t);
     const pc = s.per < PACK_P ? ' p' + s.per : '';
@@ -3357,11 +3368,12 @@ function packStudent(d, on) {
 function packTeacher(d, on) {
   const small = d.steps.some(s => s.per < PACK_P), k = d.steps.length, each = Math.floor(35 / k), key = (l, from) => '<div class="pk-two">' + l.map((x, j) => `<div>(${from + j + 1}) <span class="key">${fmt(x.ans)}</span></div>`).join('') + '</div>';
   const flow = [['5分', '前の授業でまちがえた問題を1〜2問、もう一度解く'],
-    ['35分', `ステップ${circ(1)}${k > 1 ? '〜' + circ(k) : ''}（1つ約${each}分）：例題をいっしょに読む → 練習の(1)(2)は横で見る → 残りは1人で解く。<br><b>${small ? '練習の8割（10問なら8問、6問なら5問、4問なら3問）できたら次のステップへ。できなければ、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚') : d.n <= 5 ? '5問中4問できたら次のステップへ。3問以下なら、番号を変えてもう1枚' : '(1)〜(10)で8問できたら次のステップへ。7問以下なら、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚')}</b>`],
+    ['35分', `ステップ${circ(1)}${k > 1 ? '〜' + circ(k) : ''}（1つ約${each}分）：${on.fig && ZU[S.unit.unit] ? '図のページで説明する → ' : ''}例題をいっしょに読む → 練習の(1)(2)は横で見る → 残りは1人で解く。<br><b>${small ? '練習の8割（10問なら8問、6問なら5問、4問なら3問）できたら次のステップへ。できなければ、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚') : d.n <= 5 ? '5問中4問できたら次のステップへ。3問以下なら、番号を変えてもう1枚' : '(1)〜(10)で8問できたら次のステップへ。7問以下なら、' + (d.n > PACK_P ? 'つづきのページ' : '番号を変えてもう1枚')}</b>`],
     ['5分', '休憩'], ['10分', d.mix.length ? 'まぜた練習：解く前に「どのステップ？」と聞く' : '練習の残り'], ['20分', 'まとめの問題。終わらない分は次の授業へ'], ['5分', 'まちがえた問題に印をつけ、答えを見ないで解き直す']];
   let h = `<div class="pk"><div class="pk-h"><h2>講師用　${esc(S.unit.unit)}　${d.no}番</h2><span class="s">${esc(S.grade)}・生徒にわたさない</span></div>
     <b>80分の進め方</b><table class="pk-flow">${flow.map(f => '<tr><td>' + f[0] + '</td><td>' + f[1] + '</td></tr>').join('')}</table>
     <div class="small" style="margin:8px 0 14px">2人のとき：1人に例題を説明する間、もう1人は練習を解く。5分ごとに入れかわる。となりと同じ答えにならないよう、ちがう番号のプリントをわたす</div>`;
+  if (on.fig && ZU[S.unit.unit]) h += zuPaper({ print: { unit: S.unit.unit, kind: '授業' } }, true);
   d.steps.forEach(s => {
     const miss = [...new Set(s.use.map(x => x.miss).filter(Boolean))][0];
     if (s.st.g && s.use[0] && s.use[0].draw) {   // 図にかきこむ問題は、答えの図を出す
@@ -3387,20 +3399,21 @@ function packPages(html) {
   m.remove(); return n;
 }
 function showPack() {
-  const K = S.pack = S.pack && S.pack.unit === S.unit.unit ? S.pack : { unit: S.unit.unit, no: 1, n: Number(load('jg_pkn')) || 20, mode: 'student', on: { mix: true, sum: true } };
+  const K = S.pack = S.pack && S.pack.unit === S.unit.unit ? S.pack : { unit: S.unit.unit, no: 1, n: Number(load('jg_pkn')) || 20, mode: 'student', on: { fig: true, mix: true, sum: true } };
   if (!PACK_N.includes(K.n)) K.n = 20;
   const d = packData(S.unit, K.no, K.n), stu = K.mode === 'student', body = stu ? packStudent(d, K.on) : packTeacher(d, K.on), pg = packPages(body), sheets = Math.ceil(pg / 2);
   const onePer = d.steps.every(s => s.per === d.steps[0].per) ? d.steps[0].per : 0, per = d.steps.map(s => s.use.length), same = per.every(x => x === per[0]), nP = per.reduce((a, b) => a + b, 0), nM = K.on.mix ? d.mix.length : 0, nS = K.on.sum ? d.sum.questions.length : 0;
   const sumText = ['練習' + (same ? per[0] + '問×' + per.length + 'ステップ' : per.map((x, i) => 'ステップ' + circ(i + 1) + ' ' + x + '問').join('・')), nM ? 'まぜて' + nM + '問' : '', nS ? 'まとめ' + nS + '問' : ''].filter(Boolean).join(' ＋ ');
+  const nZ = K.on.fig ? (ZU[S.unit.unit] || []).length : 0;
   const chk = (k, l) => `<label style="margin-left:14px"><input type="checkbox" data-pk="${k}"${K.on[k] ? ' checked' : ''}> ${l}</label>`;
   $app.innerHTML = `<div class="toolbar"><div class="wrap"><button id="back">‹ 戻る</button>
     <button data-m="student" class="${stu ? 'pri' : ''}">生徒用</button><button data-m="teacher" class="${stu ? '' : 'pri'}">講師用（答え・進め方）</button>
     <span class="pk-no"><button id="pkm"${K.no < 2 ? ' disabled' : ''}>−</button><b>${K.no}番</b><button id="pkp"${K.no >= PACK_MAX ? ' disabled' : ''}>＋</button></span>
     <button class="pri" id="pr" style="margin-left:auto">🖨 印刷する</button></div>
     <div class="wrap" style="margin-top:8px"><span class="small">1ステップの問題数</span>
-      <span class="chips" style="margin:0">${PACK_N.map(n => `<button data-n="${n}" class="${n === K.n ? 'on' : ''}">${onePer ? n * onePer / PACK_P : n}問（${Math.ceil(n / PACK_P)}ページ）</button>`).join('')}</span>${d.mix.length ? chk('mix', 'まぜて練習（1ページ）') : ''}${chk('sum', 'まとめ')}</div>
-    <div class="wrap"><div class="pk-info" id="pkInfo" style="width:100%">${stu ? `<b>全部で${nP + nM + nS}問 → ${pg}ページ、両面で${sheets}枚</b>　（${sumText}）` : `<b>講師用は${pg}ページ、両面で${sheets}枚</b>　（生徒用と同じ番号・同じ問題数で印刷）`}${pg % 2 ? '<br>最後の紙は、うら面が空きます' : ''}${same || !stu ? '' : d.steps.some(s => s.per < PACK_P) ? '<br>図をかく問題・証明・文の長い問題は、場所を広くとるので、問題数が少なくなります' : '<br>作れる問題が少ないステップは、問題数が少なくなります'}
-      <div class="small">両面にするには：「印刷する」→ 開いた画面で「両面印刷（長辺とじ）」をえらぶ。番号を変えると、数字のちがう問題になります</div></div></div></div>
+      <span class="chips" style="margin:0">${PACK_N.map(n => `<button data-n="${n}" class="${n === K.n ? 'on' : ''}">${onePer ? n * onePer / PACK_P : n}問（${Math.ceil(n / PACK_P)}ページ）</button>`).join('')}</span>${ZU[S.unit.unit] ? chk('fig', '図でわかる（' + (ZU[S.unit.unit].length > 4 ? 2 : 1) + 'ページ）') : ''}${d.mix.length ? chk('mix', 'まぜて練習（1ページ）') : ''}${chk('sum', 'まとめ')}</div>
+    <div class="wrap"><div class="pk-info" id="pkInfo" style="width:100%">${stu ? `<b>全部で${nP + nM + nS}問 → ${pg}ページ、両面で${sheets}枚</b>　（${nZ ? '図' + nZ + '枚 ＋ ' : ''}${sumText}）` : `<b>講師用は${pg}ページ、両面で${sheets}枚</b>　（生徒用と同じ番号・同じ問題数で印刷）`}${pg % 2 ? '<br>最後の紙は、うら面が空きます' : ''}${same || !stu ? '' : d.steps.some(s => s.per < PACK_P) ? '<br>図をかく問題・証明・文の長い問題は、場所を広くとるので、問題数が少なくなります' : '<br>作れる問題が少ないステップは、問題数が少なくなります'}
+      <div class="small">両面にするには：「印刷する」→ 開いた画面で「両面印刷（長辺とじ）」をえらぶ。番号を変えると、数字のちがう問題になります${nZ ? '。図は番号を変えても同じなので、2回目からは「図でわかる」のチェックをはずすと紙がへります' : ''}</div></div></div></div>
     <div class="wrap"><div class="paper">${body}</div></div>`;
   const again = () => { showPack(); window.scrollTo(0, 0); };
   document.getElementById('back').onclick = goBack;
