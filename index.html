@@ -127,6 +127,7 @@
   .pk .rgrid > div { display: flex; flex-direction: column; } .pk .rgrid .ansline { margin-top: auto; }
   .pk .pk-l1 span { flex: 1 1 14%; min-width: 0; } .pk .pk-l1 span:last-child { flex: 1 1 100%; } .pk.p4 .rgrid > div:has(.pk-l1) .pf.big { max-width: 112px; } .pk .rgrid .i { font-size: 12px; color: var(--sub); clear: both; }
   .pf { float: right; width: 128px; margin: 0 0 4px 8px; } .pf svg, .pk-three svg { display: block; width: 100%; height: auto; max-width: none; } .pf.big { float: none; width: 100%; max-width: 300px; margin: 0 auto 4px; }
+  .pk .ansline.pk-w { display: flex; align-items: flex-end; gap: 8px; text-align: left; } .pk .pk-w .box { flex: 1; width: auto; min-width: 0; margin: 0; }
   .pk-hd { break-after: avoid; } .pk.p6 .rgrid > div { min-height: 250px; } .pk.p6:not(.more) .pf.big { max-width: 272px; } .pk.more.p6 .rgrid > div { min-height: 300px; } .pk.p8 .rgrid > div { min-height: 182px; } .pk.more.p8 .rgrid > div { min-height: 215px; } .pk.p4 .rgrid > div { min-height: 365px; } .pk.p4 .pk-ex { font-size: 14px; line-height: 1.5; } .pk.more.p4 .rgrid > div { min-height: 455px; } .pk.p4 .pf.big { max-width: 128px; margin-top: 8px; } .pk.p4 .rgrid { font-size: 13px; line-height: 1.42; } .pf svg, .pk-three svg { overflow: visible; }
   .pk-bl { display: flex; flex-wrap: wrap; gap: 8px 12px; } .pk-bl span { flex: 1 1 28%; display: flex; align-items: flex-end; gap: 4px; } .pk-bl i { flex: 1; border-bottom: 1px solid var(--ink); height: 20px; }
   .pk-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 14px; } .pk-three > div { break-inside: avoid; }
@@ -380,7 +381,13 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbz7jDk8TtQDKUl9Q6ugMML-
 let APP_TITLE = load('jg_title') || '授業用アプリ';
 function applyTitle(t) { if (!t) return; APP_TITLE = t; store('jg_title', t); document.title = t; document.querySelectorAll('.apptitle').forEach(e => { e.textContent = t; }); }
 
+// BOOT：おぼえている一覧を先に出したとき、裏で最新のデータを読んでいるあいだの約束。ほかの問い合わせの結果は、これが終わってから使う（生徒の名前などがそろってから画面を出すため）
+let BOOT = null;
 function run(fn, ...args) {
+  const p = call(fn, ...args);
+  return BOOT && fn !== 'startApp' ? Promise.all([p, BOOT]).then(r => r[0]) : p;
+}
+function call(fn, ...args) {
   if (window.google && google.script && google.script.run) {
     return new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => ng(e))[fn](...args));
   }
@@ -453,21 +460,43 @@ function showLogin(err) {
   document.getElementById('adm').onclick = () => navTo(() => showAdmin());
   document.getElementById('code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-async function login(code) {
-  loading();
+// 次に開いたときすぐ出せるように、単元の一覧だけを端末におぼえる（生徒の名前・点数・プリントの記録は入れない）
+function saveStart(d) { store('jg_start', JSON.stringify({ title: d.title, school: d.school, lessonMin: d.lessonMin, curriculum: d.curriculum, exams: d.exams })); }
+function loadStart() {
+  try { const d = JSON.parse(load('jg_start')); return d && d.curriculum ? Object.assign(d, { month: new Date().getMonth() + 1, prints: [], students: [] }) : null; } catch (e) { return null; }
+}
+function openStart(d, code) {
+  S.data = d; S.code = code;
+  applyTitle(d.title);
+  S.grade = GRADE_LIST.includes(load('jg_grade')) ? load('jg_grade') : '中1';
+  S.anGrade = S.grade;
+  navBase(mainScreen('make'));
+}
+/** quick：前に入ったことがある端末。おぼえている一覧をすぐ出し、コードの確認と最新のデータの読みこみは裏でする */
+async function login(code, quick) {
+  const old = quick ? loadStart() : null;
+  let done = () => {};
+  if (old) { BOOT = new Promise(r => { done = r; }); openStart(old, code); } else loading();
   try {
-    S.data = await run('startApp', code);
-    S.code = S.data.key || code; store('jg_code', S.code);   // 端末には講師コードでなく合かぎをおぼえる
-    applyTitle(S.data.title);
-    S.grade = GRADE_LIST.includes(load('jg_grade')) ? load('jg_grade') : '中1';
-    S.anGrade = S.grade;
-    navBase(mainScreen('make'));
+    let d;
+    try { d = await run('startApp', code); }
+    catch (e) {
+      if (!old || /講師コード/.test(errMsg(e))) throw e;
+      await new Promise(r => setTimeout(r, 1500)); d = await run('startApp', code);   // 通信の失敗は、1回だけ自動でやりなおす
+    }
+    const key = d.key || code; store('jg_code', key);   // 端末には講師コードでなく合かぎをおぼえる
+    const before = load('jg_start'); saveStart(d);
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // おぼえた内容を、ブラウザに勝手に消されにくくする
+    if (!old) return openStart(d, key);
+    S.data = d; S.code = key; applyTitle(d.title);
+    // 一覧の内容が変わっていて、まだ一覧を見ているときだけ、同じ位置で出し直す
+    if (before !== load('jg_start') && S.tab === 'make' && !S.unit && document.getElementById('sc')) { const y = window.scrollY; showMake(); window.scrollTo(0, y); }
   } catch (e) {
     // 覚えている講師コードを消すのは「コードがちがう」ときだけ。通信やGoogleの混雑で失敗したときは残して、もう一度ためせるようにする
     const m = errMsg(e);
-    if (/講師コード/.test(m)) store('jg_code', null);
+    if (/講師コード/.test(m)) { store('jg_code', null); store('jg_start', null); }
     navBase(() => showLogin(m));
-  }
+  } finally { BOOT = null; done(); }
 }
 async function refresh() { S.data = await run('startApp', S.code); }
 
@@ -2674,6 +2703,150 @@ Object.assign(PACK_STEPS, {
   ]
 });
 // ▲80分プリントだけで使う単元（その2）
+// ▼80分プリントだけで使う単元（その3）：中2 特別な平行四辺形・平行線と面積、中2 英語4単元
+const pkRectF = (L, seg, pts, o) => { const P = { [L[0]]: [22, 18], [L[1]]: [22, 96], [L[2]]: [148, 96], [L[3]]: [148, 18], O: [85, 57] }; return pkFig(Object.assign(P, pts), [[L[0], L[1]], [L[1], L[2]], [L[2], L[3]], [L[3], L[0]], [L[0], L[2]], [L[1], L[3]]].concat(seg || []), Object.assign({ w: 170, h: 116, at: { O: [0, -13] } }, o)); };
+const pkRhomF = L => pkFig({ [L[0]]: [85, 15], [L[1]]: [20, 60], [L[2]]: [85, 105], [L[3]]: [150, 60], O: [85, 60] }, [[L[0], L[1]], [L[1], L[2]], [L[2], L[3]], [L[3], L[0]], [L[0], L[2]], [L[1], L[3]]], { w: 170, h: 122, at: { O: [9, 10] } });
+const PK_L4 = ['ABCD', 'EFGH', 'PQRS', 'TUVW'];
+function pkSqA(r) {
+  const L = ruiPick(r, PK_L4), [a, b, c, d] = L, t = ri(r, 0, 5), x = ri(r, 12, 42), h = ' で、対角線の交点を O とする。';
+  if (t === 0) return { text: '長方形 ' + L + h + '∠O' + b + c + '＝' + x + '° のときの ∠' + a + 'O' + b, ans: 2 * x + '°', miss: '∠' + b + 'O' + c + ' を答えてしまう → △O' + b + c + ' は二等辺三角形で、∠' + a + 'O' + b + ' はその外角。' + x + '°＋' + x + '°', fig: pkRectF(L) };
+  if (t === 1) { const v = 2 * ri(r, 20, 42); return { text: '長方形 ' + L + h + '∠' + a + 'O' + b + '＝' + v + '° のときの ∠O' + a + b, ans: (180 - v) / 2 + '°', miss: '二等辺三角形に気づかない → O' + a + '＝O' + b + ' なので、(180°−' + v + '°)÷2', fig: pkRectF(L) }; }
+  if (t === 2) return { text: '長方形 ' + L + h + '∠O' + b + c + '＝' + x + '° のときの ∠' + b + a + c, ans: 90 - x + '°', miss: '同じ ' + x + '° と答えてしまう → ∠' + a + c + b + '＝' + x + '° で、△' + a + b + c + ' は直角三角形。90°−' + x + '°', fig: pkRectF(L) };
+  if (t === 3) return { text: 'ひし形 ' + L + h + '∠' + a + b + 'O＝' + x + '° のときの ∠' + b + a + 'O', ans: 90 - x + '°', miss: '直角を使わない → ひし形の対角線は垂直に交わるので、∠' + a + 'O' + b + '＝90°', fig: pkRhomF(L) };
+  const v = 2 * ri(r, 25, 65); if (v === 90) return null;
+  if (t === 4) return { text: 'ひし形 ' + L + ' で、∠' + b + a + d + '＝' + v + '° のときの ∠' + a + b + d, ans: (180 - v) / 2 + '°', miss: '∠' + a + b + c + ' を答えてしまう → ' + a + b + '＝' + a + d + ' の二等辺三角形なので、(180°−' + v + '°)÷2', fig: pkRhomF(L) };
+  return { text: 'ひし形 ' + L + ' で、∠' + a + b + c + '＝' + v + '° のときの ∠' + b + a + c, ans: (180 - v) / 2 + '°', miss: '∠' + b + a + d + ' を答えてしまう → ' + b + a + '＝' + b + c + ' の二等辺三角形なので、(180°−' + v + '°)÷2', fig: pkRhomF(L) };
+}
+function pkSqL(r) {
+  const L = ruiPick(r, PK_L4), [a, b, c, d] = L, t = ri(r, 0, 5), n = ri(r, 3, 20), h = ' で、対角線の交点を O とする。';
+  if (t === 0) return { text: '長方形 ' + L + h + a + c + '＝' + 2 * n + 'cm のときの ' + b + 'O の長さ', ans: n + ' cm', miss: '対角線全体の長さを答えてしまう → ' + b + d + '＝' + a + c + ' で、O はその中点', fig: pkRectF(L) };
+  if (t === 1) return { text: '長方形 ' + L + h + a + 'O＝' + n + 'cm のときの ' + b + d + ' の長さ', ans: 2 * n + ' cm', miss: a + 'O と同じ長さにしてしまう → ' + a + c + '＝' + 2 * n + 'cm で、長方形の対角線は長さが等しい', fig: pkRectF(L) };
+  if (t === 2) { const p = ri(r, 2, 10), q = ri(r, p + 1, 12); return { text: 'ひし形 ' + L + ' で、対角線の長さが ' + 2 * p + 'cm と ' + 2 * q + 'cm のときの面積', ans: 2 * p * q + ' cm²', miss: '÷2 をわすれる → 面積は 対角線×対角線÷2。直角三角形4つ分と考えてもよい', fig: pkRhomF(L) }; }
+  if (t === 3) return { text: 'ひし形 ' + L + ' で、' + a + b + '＝' + n + 'cm のときの、まわりの長さ', ans: 4 * n + ' cm', miss: '2倍で止めてしまう → ひし形は4つの辺がすべて等しい', fig: pkRhomF(L) };
+  if (t === 4) { const k = ri(r, 3, 12), m = ri(r, k, k + 8); return { text: '長方形 ' + L + h + a + b + '＝' + k + 'cm、' + a + c + '＝' + 2 * m + 'cm のときの、△O' + a + b + ' のまわりの長さ', ans: k + 2 * m + ' cm', miss: '対角線の半分にしない → O' + a + '＝O' + b + '＝' + m + 'cm なので、' + m + '＋' + m + '＋' + k, fig: pkRectF(L) }; }
+  const e = ri(r, 2, 12); return { text: '対角線の長さが ' + 2 * e + 'cm の正方形の面積', ans: 2 * e * e + ' cm²', miss: '対角線を1辺の長さと考えてしまう → 正方形もひし形のなかま。対角線×対角線÷2' };
+}
+const PK_PRC = { a: [22, 18], b: [22, 100], c: [148, 100], d: [148, 18] }, PK_PRH = { a: [85, 14], b: [22, 60], c: [85, 106], d: [148, 60] }, PK_GD = [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'a'], ['a', 'c'], ['b', 'd']];
+const PK_PFS = [
+  { s: '【仮定】四角形 <abcd> は長方形\n【証明】△<abc> と △<dcb> で、\n対辺は等しいから <ab>＝{<dc>}…①\n{共通} な辺だから <bc>＝<cb>…②\n長方形の角だから ∠<abc>＝∠{<dcb>}…③　①②③より、{' + PK_SAS + '} がそれぞれ等しいから　△<abc>≡△<dcb>　よって <ac>＝{<db>}', P: PK_PRC, g: PK_GD, miss: '「対角線は等しいから」と書いてしまう → それは、これから証明すること' },
+  { s: '【仮定】ひし形 <abcd> の対角線の交点は <e>\n【証明】△<abe> と △<ade> で、\nひし形の辺だから <ab>＝{<ad>}…①\n<e> は {中点} だから <be>＝{<de>}…②\n<ae> は共通…③\n①②③より、{' + PK_SSS + '} がそれぞれ等しいから　△<abe>≡△<ade>\nよって ∠<aeb>＝∠<aed>＝{90°}', P: Object.assign({ e: [85, 60] }, PK_PRH), at: { e: [10, 10] }, g: PK_GD, miss: '「垂直だから」を理由に使ってしまう → 辺の長さだけで合同を示し、最後に「2つの角は等しく、和が 180°」から 90° を出す' },
+  { s: '【仮定】四角形 <abcd> はひし形\n【証明】△<abc> と △<adc> で、\nひし形の辺は等しいから <ab>＝{<ad>}…①　<bc>＝{<dc>}…②\n{共通} な辺だから <ac>＝<ac>…③　①②③より、{' + PK_SSS + '} がそれぞれ等しいから　△<abc>≡△<adc>\nよって ∠<bac>＝∠{<dac>}', P: PK_PRH, g: PK_GD.slice(0, 5), miss: '対応の順番をまちがえる → 等しい角の頂点の順に、△の文字をそろえて書く' }
+];
+// 3つの型を順番に出す（同じ型が1ページに続かないように）
+let pkPfN = 0;
+const pkPfS = r => pkProof(r, [PK_PFS[pkPfN++ % PK_PFS.length]]);
+const pkCop = (a, b) => b ? pkCop(b, a % b) : a;
+function pkRatA(r) {
+  const L = ruiPick(r, ['ABC', 'EFG', 'PQR']), [a, b, c] = L, D = L === 'EFG' ? 'H' : 'D', p = ri(r, 1, 5), q = ri(r, 1, 5), k = ri(r, 2, 9), t = ri(r, 0, 2); if (p === q || pkCop(p, q) > 1) return null;
+  const S = (p + q) * k, X = 18 + 134 * p / (p + q), P = { [a]: [70, 16], [b]: [18, 100], [c]: [152, 100], [D]: [X, 100] }, g = [[a, b], [b, c], [c, a], [a, D]], rt = b + D + '：' + D + c + '＝' + p + '：' + q;
+  const F = (P2, g2, o) => pkFig(Object.assign({}, P, P2), g.concat(g2 || []), Object.assign({ w: 170, h: 120, at: { [D]: [0, 12] } }, o));
+  if (t === 0) return { text: '△' + L + ' の面積が ' + S + 'cm²、' + rt + ' のときの、△' + a + b + D + ' の面積', ans: p * k + ' cm²', miss: p + '/' + q + ' をかけてしまう → ' + b + c + ' 全体は ' + (p + q) + ' つ分なので ' + p + '/' + (p + q), fig: F() };
+  if (t === 1) return { text: '△' + a + b + D + ' の面積が ' + p * k + 'cm²、' + rt + ' のときの、△' + a + D + c + ' の面積', ans: q * k + ' cm²', miss: '面積は等しいと考えてしまう → 高さが同じなので、面積の比は底辺の比 ' + p + '：' + q, fig: F() };
+  const m = ri(r, 1, 3), n = ri(r, 1, 3); if (m === n || p * k % (m + n)) return null; const E = L === 'EFG' ? 'M' : 'E', f = m / (m + n);
+  return { text: '△' + L + ' の面積が ' + S + 'cm²、' + rt + '、' + a + E + '：' + E + D + '＝' + m + '：' + n + ' のときの、△' + a + b + E + ' の面積', ans: p * k * m / (m + n) + ' cm²', miss: '1回で求めようとする → まず △' + a + b + D + '＝' + p * k + 'cm²、次に ' + a + E + '：' + E + D + ' で分ける', fig: F({ [E]: [70 + (X - 70) * f, 16 + 84 * f] }, [[b, E]], { at: { [D]: [0, 12], [E]: [10, -3] } }) };
+}
+function pkEqv(r) {
+  const L = ruiPick(r, ['ABCDE', 'PQRST', 'STUVW']), [a, b, c, d, e] = L, t = ri(r, 0, 3), u = ri(r, 6, 40), v = ri(r, 4, 30), P = { [a]: [48, 14], [b]: [16, 98], [c]: [98, 98], [d]: [124, 42], [e]: [157.3, 98] };
+  const fig = pkFig(P, [[a, b], [b, c], [c, d], [d, a], [a, c, 'r'], [d, e, 'r'], [c, e, 'd'], [a, e, 'd']], { w: 176, h: 118, at: { [c]: [0, 12], [e]: [4, 12] } }), h = '図で ' + a + c + '∥' + d + e + '。', q = '四角形 ' + a + b + c + d;
+  if (t === 0) return { text: h + '△' + a + b + c + '＝' + u + 'cm²、△' + a + c + d + '＝' + v + 'cm² のときの、△' + a + b + e + ' の面積', ans: u + v + ' cm²', miss: '△' + a + c + e + ' の面積がわからないと思ってしまう → 底辺 ' + a + c + ' が共通で高さも同じなので、△' + a + c + d + ' と同じ ' + v + 'cm²', fig: fig };
+  if (t === 1) return { text: h + q + '＝' + (u + v) + 'cm²、△' + a + b + c + '＝' + u + 'cm² のときの、△' + a + c + e + ' の面積', ans: v + ' cm²', miss: '四角形全体の面積を答えてしまう → △' + a + c + e + '＝△' + a + c + d + '。全体から △' + a + b + c + ' をひく', fig: fig };
+  if (t === 2) return { text: h + '△' + a + b + e + '＝' + (u + v) + 'cm² のときの、' + q + ' の面積', ans: u + v + ' cm²', miss: '形がちがうので求められないと思ってしまう → △' + a + c + e + ' を △' + a + c + d + ' に変えただけなので、面積は同じ', fig: fig };
+  const m = ri(r, 3, 10), n = ri(r, 2, 8), k = ri(r, 2, 6); return { text: h + b + c + '＝' + m + 'cm、' + c + e + '＝' + n + 'cm、△' + a + b + c + '＝' + m * k + 'cm² のときの、' + q + ' の面積', ans: (m + n) * k + ' cm²', miss: '△' + a + b + c + ' だけで止めてしまう → ' + q + '＝△' + a + b + e + '。高さが同じなので、面積は底辺の比 ' + m + '：' + (m + n), fig: fig };
+}
+function pkHalf(r) {
+  const a = ri(r, 2, 6), p = ri(r, 1, 9), q = ri(r, 2, 9), t = ri(r, 0, 4), h = '3点 O(0, 0)、A(' + 2 * a + ', 0)、B(' + p + ', ' + q + ') を頂点とする △OAB で、', nn = n => n < 0 ? '−' + -n : '' + n;
+  if (t === 0) return { text: h + '点 B を通り、面積を2等分する直線が、辺 OA と交わる点の座標', ans: '(' + a + ', 0)', miss: 'B から垂直におろしてしまう → 底辺 OA を半分にする点（中点）を通る' };
+  if (t === 1) { if (p % 2 || q % 2) return null; return { text: h + '点 A を通り、面積を2等分する直線が、辺 OB と交わる点の座標', ans: '(' + p / 2 + ', ' + q / 2 + ')', miss: 'x 座標だけ半分にしてしまう → 中点は、x 座標も y 座標も、たして2でわる' }; }
+  if (t === 2) { if ((p + 2 * a) % 2 || q % 2) return null; return { text: h + '点 O を通り、面積を2等分する直線が、辺 AB と交わる点の座標', ans: '(' + (p + 2 * a) / 2 + ', ' + q / 2 + ')', miss: '2点の座標をひいてしまう → 中点は、たして2でわる：(' + 2 * a + '＋' + p + ')÷2、(0＋' + q + ')÷2' }; }
+  if (t === 3) return { text: h + '△OAB の面積（座標の1めもりは 1cm）', ans: a * q + ' cm²', miss: '÷2 をわすれる → 底辺 OA は ' + 2 * a + '、高さは B の y 座標 ' + q };
+  if (p === a || q % (p - a)) return null; const m = q / (p - a), k = -m * a;
+  return { text: h + '点 B を通り、面積を2等分する直線の式', ans: 'y＝' + (Math.abs(m) === 1 ? (m < 0 ? '−' : '') : nn(m)) + 'x' + (k < 0 ? '−' + -k : '＋' + k), miss: '通る点を1つしか使わない → OA の中点 (' + a + ', 0) と B(' + p + ', ' + q + ') の2点を通る直線の式を求める' };
+}
+// ---- 中2 英語：単語カードを入れかえて文を作る ----
+const PK_ES = [['I', 'わたし'], ['He', '彼'], ['She', '彼女'], ['Ken', 'ケン'], ['My father', '父'], ['My mother', '母'], ['Ms. Brown', 'ブラウン先生']];
+const PK_EO = [['me', 'わたし'], ['him', '彼'], ['her', '彼女'], ['us', 'わたしたち'], ['them', '彼ら']];
+/** だれが・だれに：同じ人になる組は使わない */
+const pkWho = r => { const s = ruiPick(r, PK_ES), o = ruiPick(r, PK_EO); return (s[0] === 'I' && (o[0] === 'me' || o[0] === 'us')) || (/^(He|Ken|My father)$/.test(s[0]) && o[0] === 'him') || (/^(She|My mother|Ms)/.test(s[0]) && o[0] === 'her') ? null : [s, o]; };
+const pkLow = s => /^(I|Ken|Ms\. Brown)$/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
+/** 並べかえのカード：答えと同じ順にはしない */
+function pkCards(r, w) {
+  let a = w.slice();
+  for (let n = 0; n < 9 && a.join() === w.join(); n++) for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; }
+  return '(\u00a0' + a.map(x => x === w[0] ? pkLow(x) : x).join(' / ') + '\u00a0)';
+}
+const PK_GV = [ // [過去形, to か for, 「あげました」, 「くれました」（わたし・わたしたちに）, もの]
+  ['gave', 'to', 'をあげました', 'をくれました', [['a book', '本'], ['a present', 'プレゼント'], ['a pen', 'ペン'], ['some flowers', '花'], ['a camera', 'カメラ'], ['a ticket', 'チケット']]],
+  ['showed', 'to', 'を見せました', 'を見せてくれました', [['a picture', '写真'], ['a map', '地図'], ['a notebook', 'ノート'], ['an old letter', '古い手紙']]],
+  ['sent', 'to', 'を送りました', 'を送ってくれました', [['a letter', '手紙'], ['an email', 'メール'], ['a card', 'カード'], ['some photos', '写真']]],
+  ['taught', 'to', 'を教えました', 'を教えてくれました', [['English', '英語'], ['math', '数学'], ['Japanese', '日本語'], ['a new song', '新しい歌']]],
+  ['told', 'to', 'を話しました', 'を話してくれました', [['the story', 'その話'], ['the news', 'その知らせ'], ['the truth', '本当のこと']]],
+  ['bought', 'for', 'を買ってあげました', 'を買ってくれました', [['a bag', 'かばん'], ['a cap', 'ぼうし'], ['a watch', '時計'], ['some books', '本'], ['a bike', '自転車']]],
+  ['made', 'for', 'を作ってあげました', 'を作ってくれました', [['a cake', 'ケーキ'], ['lunch', '昼食'], ['dinner', '夕食'], ['some cookies', 'クッキー'], ['a chair', 'いす']]]];
+const pkGv = r => { const w = pkWho(r), v = ruiPick(r, PK_GV), g = ruiPick(r, v[4]); return w && { s: w[0], o: w[1], v: v, g: g, jp: w[0][1] + 'は' + w[1][1] + 'に' + g[1] + (/^(me|us)$/.test(w[1][0]) ? v[3] : v[2]) + '。', key: w[0][0] + w[1][0] + g[0] }; };
+const pkGv1 = r => { const x = pkGv(r); return x && { text: x.jp + '\n' + pkCards(r, [x.s[0], x.v[0], x.o[0], x.g[0]]), key: x.key, ans: x.s[0] + ' ' + x.v[0] + ' ' + x.o[0] + ' ' + x.g[0] + '.', miss: '「もの」を先に書いてしまう → 動詞のうしろは「だれに」（' + x.o[0] + '）→「何を」（' + x.g[0] + '）' }; };
+const pkGv2 = r => { const x = pkGv(r); return x && { text: x.s[0] + ' ' + x.v[0] + ' ' + x.o[0] + ' ' + x.g[0] + '.', key: x.key, ans: x.s[0] + ' ' + x.v[0] + ' ' + x.g[0] + ' ' + x.v[1] + ' ' + x.o[0] + '.', miss: 'to と for をまちがえる → ' + x.v[0] + ' は ' + x.v[1] + '（' + (x.v[1] === 'to' ? '相手に届ける' : '相手のためにする') + '動詞）' }; };
+const pkGv3 = r => { const x = pkGv(r); return x && { text: x.jp, key: x.key, ans: x.s[0] + ' ' + x.v[0] + ' ' + x.o[0] + ' ' + x.g[0] + '.', miss: '日本語の順に書いてしまう → 主語 → 動詞（' + x.v[0] + '）→ 人 → もの' }; };
+const PK_IA = [ // [動詞からうしろ, 〜ing, 「〜すること」, 使える形容詞の番号]
+  ['speak English', 'Speaking English', '英語を話すこと', [0, 1, 2, 3, 4]], ['play the piano', 'Playing the piano', 'ピアノをひくこと', [0, 1, 3]], ['play soccer', 'Playing soccer', 'サッカーをすること', [0, 1, 3]], ['read books', 'Reading books', '本を読むこと', [2, 3, 4]],
+  ['get up early', 'Getting up early', '早く起きること', [0, 1, 2, 5]], ['study math', 'Studying math', '数学を勉強すること', [1, 2, 4, 5]], ['learn history', 'Learning history', '歴史を学ぶこと', [2, 4, 5]], ['cook dinner', 'Cooking dinner', '夕食を作ること', [0, 1, 3]],
+  ['use this computer', 'Using this computer', 'このコンピューターを使うこと', [0, 1, 5]], ['swim in the sea', 'Swimming in the sea', '海で泳ぐこと', [0, 1, 3]], ['make friends', 'Making friends', '友だちを作ること', [0, 1, 2]], ['write a letter', 'Writing a letter', '手紙を書くこと', [0, 1, 3]],
+  ['help other people', 'Helping other people', 'ほかの人を助けること', [2, 5]], ['answer this question', 'Answering this question', 'この質問に答えること', [0, 1, 5]], ['climb the mountain', 'Climbing the mountain', 'その山に登ること', [0, 1, 3]]];
+const PK_IJ = [['easy', '簡単'], ['difficult', 'むずかしい'], ['important', '大切'], ['fun', '楽しい'], ['interesting', 'おもしろい'], ['necessary', '必要']], pkIs = j => j[1] + 'です', pkIneg = j => /い$/.test(j[1]) ? j[1].replace(/い$/, 'くありません') : j[1] + 'ではありません';
+const pkIt = r => { const a = ruiPick(r, PK_IA), j = PK_IJ[ruiPick(r, a[3])], o = ruiPick(r, PK_EO.concat([['Ken', 'ケン'], ['children', '子どもたち']])); return { a: a, j: j, o: o, key: a[0] + j[0] + o[0] }; };
+const pkIt1 = r => { const x = pkIt(r); return { text: x.o[1] + 'にとって、' + x.a[2] + 'は' + pkIs(x.j) + '。\n' + pkCards(r, ['It', 'is', x.j[0], 'for', x.o[0], 'to', x.a[0]]), key: x.key, ans: 'It is ' + x.j[0] + ' for ' + x.o[0] + ' to ' + x.a[0] + '.', miss: 'for ' + x.o[0] + ' を文の最後に置いてしまう → 「だれにとって」は to の前' }; };
+const pkIt2 = r => { const x = pkIt(r), t = ri(r, 0, 1); return { text: (t ? x.a[1] : 'To ' + x.a[0]) + ' is ' + x.j[0] + '.', key: t + x.a[0] + x.j[0], ans: 'It is ' + x.j[0] + ' to ' + x.a[0] + '.', miss: t ? 'to のうしろも 〜ing にしてしまう → to のうしろは動詞の原形' : 'It を書きわすれる → 長い主語をうしろに回したら、前に It を置く' }; };
+const pkIt3 = r => { const x = pkIt(r), t = ri(r, 0, 2), w = x.o[1] + 'にとって、' + x.a[2] + 'は', e = x.j[0] + ' for ' + x.o[0] + ' to ' + x.a[0]; return { text: w + (t === 0 ? pkIs(x.j) + '。' : t === 1 ? pkIneg(x.j) + '。' : pkIs(x.j) + 'か。'), key: t + x.key, ans: t === 2 ? 'Is it ' + e + '?' : 'It is ' + (t ? 'not ' : '') + e + '.', miss: ['動詞の前の to をわすれる → 「〜すること」は to＋動詞の原形', 'don\'t を使ってしまう → be動詞の文なので is not', 'Do で始めてしまう → be動詞の疑問文は Is it 〜?'][t] }; };
+const PK_WA = [['open the window', '窓を開け'], ['close the door', 'ドアを閉め'], ['clean the room', '部屋をそうじし'], ['read this book', 'この本を読ん', 1], ['come here', 'ここに来'], ['wash the dishes', '皿を洗っ'], ['cook dinner', '夕食を作っ'], ['study English', '英語を勉強し'], ['play the guitar', 'ギターをひい'], ['carry this box', 'この箱を運ん', 1], ['get up early', '早く起き'], ['sing a song', '歌を歌っ'], ['wait here', 'ここで待っ'], ['help Ken', 'ケンを手伝っ']];
+const PK_WD = { 'open the window': '窓を開ける', 'close the door': 'ドアを閉める', 'clean the room': '部屋をそうじする', 'read this book': 'この本を読む', 'come here': 'ここに来る', 'wash the dishes': '皿を洗う', 'cook dinner': '夕食を作る', 'study English': '英語を勉強する', 'play the guitar': 'ギターをひく', 'carry this box': 'この箱を運ぶ', 'get up early': '早く起きる', 'sing a song': '歌を歌う', 'wait here': 'ここで待つ', 'help Ken': 'ケンを手伝う' };
+const PK_WM = { 'open the window': '窓を開け', 'close the door': 'ドアを閉め', 'clean the room': '部屋をそうじし', 'read this book': 'この本を読み', 'come here': 'ここに来', 'wash the dishes': '皿を洗い', 'cook dinner': '夕食を作り', 'study English': '英語を勉強し', 'play the guitar': 'ギターをひき', 'carry this box': 'この箱を運び', 'get up early': '早く起き', 'sing a song': '歌を歌い', 'wait here': 'ここで待ち', 'help Ken': 'ケンを手伝い' };
+const pkWt = r => { const w = pkWho(r), a = ruiPick(r, PK_WA); return !w || (w[0][0] === 'Ken' && a[0] === 'help Ken') ? null : { s: w[0], o: w[1], a: a, w: w[0][0] === 'I' ? 'want' : 'wants', te: a[1] + (a[2] ? 'で' : 'て'), key: w[0][0] + w[1][0] + a[0] }; };
+const pkWjp = x => x.s[1] + 'は' + x.o[1] + 'に、' + x.te + (x.s[0] === 'I' ? 'ほしいです。' : 'ほしいと思っています。');
+const pkWt1 = r => { const x = pkWt(r); return x && { text: pkWjp(x) + '\n' + pkCards(r, [x.s[0], x.w, x.o[0], 'to', x.a[0]]), key: x.key, ans: x.s[0] + ' ' + x.w + ' ' + x.o[0] + ' to ' + x.a[0] + '.', miss: '人を最後に置いてしまう → ' + x.w + ' のすぐうしろに人（' + x.o[0] + '）、そのあとに to' }; };
+const pkWt2 = r => { const x = pkWt(r), t = ri(r, 0, 1); return x && { text: t ? pkWjp(x) : x.s[1] + 'は、' + PK_WM[x.a[0]] + 'たい' + (x.s[0] === 'I' ? 'です。' : 'と思っています。'), key: t + x.s[0] + (t ? x.o[0] : '') + x.a[0], ans: x.s[0] + ' ' + x.w + (t ? ' ' + x.o[0] : '') + ' to ' + x.a[0] + '.', miss: t ? '人（' + x.o[0] + '）を入れわすれる → 入れないと「自分が〜したい」という意味になる' : '人を入れてしまう → 自分がしたいときは want to 〜' }; };
+const pkWt3 = r => { const x = pkWt(r), t = ri(r, 0, 1); return x && { text: x.s[1] + 'は' + x.o[1] + 'に、' + PK_WD[x.a[0]] + 'ように' + (t ? '言いました。（tell）' : 'たのみました。（ask）'), key: t + x.key, ans: x.s[0] + ' ' + (t ? 'told' : 'asked') + ' ' + x.o[0] + ' to ' + x.a[0] + '.', miss: 'to のうしろも過去形にしてしまう → 過去にするのは ' + (t ? 'told' : 'asked') + ' だけ' }; };
+const PK_CN = [['him', '彼', ['Ken', 'ケン'], ['Tom', 'トム'], ['Mike', 'マイク'], ['Taku', 'タク']], ['her', '彼女', ['Meg', 'メグ'], ['Yuki', 'ユキ'], ['Beth', 'ベス'], ['Emi', 'エミ']], ['the dog', 'その犬', ['Pochi', 'ポチ'], ['Max', 'マックス'], ['Koro', 'コロ']], ['the cat', 'そのねこ', ['Tama', 'タマ'], ['Momo', 'モモ'], ['Kuro', 'クロ']], ['me', 'わたし', ['Yu', 'ユウ'], ['Nao', 'ナオ'], ['Rin', 'リン']]];
+const PK_CS = [['We', 'わたしたち'], ['They', '彼ら'], ['My friends', '友だち'], ['My parents', '両親'], ['Our teachers', '先生たち']];
+const pkCl = r => { const s = ruiPick(r, PK_CS), a = ruiPick(r, PK_CN), b = ruiPick(r, a.slice(2)); return s[0] === 'We' && a[0] === 'me' ? null : { jp: s[1] + 'は' + a[1] + 'を' + b[1] + 'と呼びます。', w: [s[0], 'call', a[0], b[0]], key: s[0] + a[0] + b[0], miss: '名前を先に書いてしまう → call のうしろは「だれを」（' + a[0] + '）→「何と」（' + b[0] + '）' }; };
+const PK_MS = [['The news', 'その知らせ'], ['The song', 'その歌'], ['The movie', 'その映画'], ['The letter', 'その手紙'], ['The game', 'その試合'], ['The story', 'その話']], PK_MA = [['happy', 'うれしい気持ちに'], ['sad', '悲しい気持ちに'], ['excited', 'わくわくした気持ちに'], ['angry', 'おこった気持ちに'], ['famous', '有名に']];
+const pkMk = r => { const s = ruiPick(r, PK_MS), o = ruiPick(r, PK_EO), a = ruiPick(r, PK_MA); return a[0] === 'famous' && !/song|movie|game/.test(s[0]) ? null : { jp: s[1] + 'は' + o[1] + 'を' + a[1] + 'しました。', w: [s[0], 'made', o[0], a[0]], key: s[0] + o[0] + a[0], miss: '形容詞を先に書いてしまう → made のうしろは ' + o[0] + '＝' + a[0] + ' の順' }; };
+const pkCdQ = f => r => { const x = f(r); return x && { text: x.jp + '\n' + pkCards(r, x.w), key: x.key, ans: x.w.join(' ') + '.', miss: x.miss }; };
+const pkCm3 = r => { const x = (r() < .5 ? pkCl : pkMk)(r); return x && { text: x.jp, key: x.key, ans: x.w.join(' ') + '.', miss: x.miss }; };
+const PK_ECI = '（　）の語句を並べかえて、英語の文を書きなさい（文の最初は大文字に）';
+Object.assign(PACK_STEPS, {
+  '特別な平行四辺形': [
+    { t: '図形を見分ける', g: pkParaS, ins: 'どれになりますか（長方形・ひし形・正方形・平行四辺形のまま）', pt: ['長方形：直角、対角線の長さが等しい', 'ひし形：4つの辺が等しい、対角線が垂直（O は対角線の交点）'], ex: '平行四辺形 ABCD で、AC⊥BD', a: 'ひし形', how: ['AC と BD は対角線', '対角線が垂直', 'ひし形'] },
+    { t: '角の大きさ', g: pkSqA, per: 8, ins: '角の大きさを求めなさい', pt: ['長方形：O から4つの頂点までの長さが等しい → 二等辺三角形', 'ひし形：対角線は垂直 → 直角三角形'], ex: 'ひし形 ABCD の対角線の交点を O とする。∠ABO＝40° のときの ∠BAO', a: '50°', how: ['∠AOB＝90°', '180°−90°−40°', '50°'] },
+    { t: '長さと面積', g: pkSqL, per: 8, ins: '求めなさい', pt: ['長方形の対角線は、長さが等しく、中点で交わる', 'ひし形の面積＝対角線×対角線÷2'], ex: '対角線の長さが 4cm と 6cm のひし形の面積', a: '12 cm²', how: ['対角線は垂直', '4×6÷2', '12 cm²'] },
+    { t: '証明の穴うめ', g: pkPfS, per: 4, nomix: 1, ins: '（　）にあてはまることばや記号を書き、証明を完成させなさい', pt: ['その辺をふくむ三角形を2つさがす', '定義を理由に使う'], ex: '長方形で使えること', a: '', how: ['対辺が等しい', '4つの角がすべて 90°'] }
+  ],
+  '平行線と面積': [
+    { t: '底辺が共通な三角形', g: pkParaA, per: 8, ins: '求めなさい', pt: ['底辺が同じで、頂点が平行線の上なら、面積は等しい', '対角線で、平行四辺形の面積は半分になる'], ex: 'AD∥BC の台形 ABCD で、△ABC の面積が 14cm² のとき、△DBC の面積', a: '14 cm²', how: ['底辺 BC が共通', 'AD∥BC だから高さも同じ', '14 cm²'] },
+    { t: '底辺の比と面積', g: pkRatA, per: 8, ins: '求めなさい', pt: ['高さが同じなら、面積の比＝底辺の比', '全体がいくつ分かを、先に数える'], ex: '△ABC の面積が 20cm²、BD：DC＝1：3 のときの、△ABD の面積', a: '5 cm²', how: ['BC 全体は 1＋3＝4つ分', '20×1/4', '5 cm²'] },
+    { t: '等積変形', g: pkEqv, per: 8, ins: '求めなさい（E などの点は、BC などの辺をのばした直線の上にある）', pt: ['対角線に平行な直線の上で、頂点を動かす', '四角形 ABCD と △ABE の面積は等しい'], ex: '図のような形で AC∥DE、△ABC＝10cm²、△ACD＝6cm² のときの、△ABE の面積', a: '16 cm²', how: ['△ACE＝△ACD＝6cm²', '10＋6', '16 cm²'] },
+    { t: '座標と面積の2等分', g: pkHalf, per: 8, ins: '求めなさい', pt: ['頂点と、向かい側の辺の中点を通る直線で、面積は2等分される', '中点の座標は、たして2でわる'], ex: 'O(0, 0)、A(6, 0)、B(1, 4) の △OAB で、B を通り面積を2等分する直線が、OA と交わる点', a: '(3, 0)', how: ['向かい側の辺は OA', '(0＋6)÷2＝3', '(3, 0)'] }
+  ],
+  '目的語が2つある文（give・show など）': [
+    { t: '並べかえ（人＋もの）', g: pkGv1, per: 8, ins: PK_ECI, pt: ['動詞のうしろは「だれに」→「何を」の順', '「だれに」は me・him・her・us・them の形'], ex: 'わたしは彼に本をあげました。 ( gave / a book / I / him )', a: 'I gave him a book.', how: ['I gave', 'だれに：him', '何を：a book → I gave him a book.'] },
+    { t: '書きかえ（to・for）', g: pkGv2, per: 8, ins: '「もの」を先にして、to か for を使った同じ意味の文に書きかえなさい', pt: ['to：give・show・send・teach・tell', 'for：buy・make（〜のために）'], ex: 'I gave him a book.', a: 'I gave a book to him.', how: ['「もの」を先に：I gave a book', 'give は to のなかま', 'I gave a book to him.'] },
+    { t: '英作文', g: pkGv3, per: 8, ins: '〈動詞＋人＋もの〉の順で、英語にしなさい', pt: ['主語 → 動詞 → 人 → もの', '過去形：gave・showed・sent・taught・told・bought・made'], ex: '母はわたしにケーキを作ってくれました。', a: 'My mother made me a cake.', how: ['My mother made', 'だれに：me　何を：a cake', 'My mother made me a cake.'] }
+  ],
+  'It is … to 〜 の文': [
+    { t: '並べかえ（for＋人）', g: pkIt1, per: 8, ins: PK_ECI, pt: ['It is → どうなのか → for＋人 → to＋動詞の原形', 'It を「それ」と訳さない'], ex: 'わたしにとって、泳ぐことは簡単です。 ( easy / it / to swim / is / for / me )', a: 'It is easy for me to swim.', how: ['It is easy', 'だれにとって：for me', 'It is easy for me to swim.'] },
+    { t: '書きかえ（It を使う）', g: pkIt2, per: 8, ins: 'It で始まる、同じ意味の文に書きかえなさい', pt: ['長い主語（〜すること）を、うしろに回す', 'to のうしろは動詞の原形'], ex: 'Playing tennis is fun.', a: 'It is fun to play tennis.', how: ['主語は Playing tennis', '前に It、うしろに to play tennis', 'It is fun to play tennis.'] },
+    { t: '英作文（否定・疑問も）', g: pkIt3, per: 8, ins: 'It を使って、英語にしなさい', pt: ['否定文：It is not …　疑問文：Is it … ?', '「〜にとって」は for＋人（me・him・her・us・them）'], ex: '彼にとって、早く起きることは簡単ではありません。', a: 'It is not easy for him to get up early.', how: ['It is not easy', 'for him', 'to get up early'] }
+  ],
+  'want＋人＋to 〜 の文': [
+    { t: '並べかえ（want＋人）', g: pkWt1, per: 8, ins: PK_ECI, pt: ['want → 人 → to＋動詞の原形', '主語が He・She など1人なら wants'], ex: 'わたしは彼に、ここに来てほしいです。 ( to / want / I / him / come here )', a: 'I want him to come here.', how: ['I want', '来るのは彼：him', 'I want him to come here.'] },
+    { t: 'したい・してほしい', g: pkWt2, per: 8, ins: 'want を使って、英語にしなさい', pt: ['自分がしたい：want to 〜', '人にしてほしい：want＋人＋to 〜'], ex: 'わたしは、窓を開けたいです。', a: 'I want to open the window.', how: ['開けるのは「わたし」自身', '人は入れない', 'I want to open the window.'] },
+    { t: 'ask・tell＋人', g: pkWt3, per: 8, ins: '（　）の動詞を過去形にして使い、英語にしなさい', pt: ['ask＋人＋to 〜：〜するようにたのむ', 'tell＋人＋to 〜：〜するように言う（過去形 told）'], ex: 'わたしは彼女に、ここで待つようにたのみました。（ask）', a: 'I asked her to wait here.', how: ['I asked', '待つのは彼女：her', 'I asked her to wait here.'] }
+  ],
+  '「AをBと呼ぶ」「AをBにする」': [
+    { t: 'A を B と呼ぶ（call）', g: pkCdQ(pkCl), per: 8, ins: PK_ECI, pt: ['call → だれを（A）→ 何と（B）', 'A＝B の関係になる'], ex: 'わたしたちは彼をケンと呼びます。 ( him / call / we / Ken )', a: 'We call him Ken.', how: ['We call', 'だれを：him　何と：Ken', 'We call him Ken.'] },
+    { t: 'A を B にする（make）', g: pkCdQ(pkMk), per: 8, ins: PK_ECI, pt: ['make → だれを（A）→ どんなふうに（B：形容詞）', 'A＝B の関係になる'], ex: 'その知らせはわたしをうれしい気持ちにしました。 ( made / the news / happy / me )', a: 'The news made me happy.', how: ['The news made', 'me＝happy の順', 'The news made me happy.'] },
+    { t: '英作文', g: pkCm3, per: 8, ins: 'call か make を使って、英語にしなさい', pt: ['呼ぶ → call、〜にする → make（過去形 made）', '「〜を」は me・him・her・us・them の形'], ex: '両親はわたしをユウと呼びます。', a: 'My parents call me Yu.', how: ['「呼ぶ」なので call', 'だれを：me　何と：Yu', 'My parents call me Yu.'] }
+  ]
+});
+// ▲80分プリントだけで使う単元（その3）
 // ---- 80分プリント（1対1・1対2用）：ステップごとに 例題＋練習10問 → もう10問、まぜて10問、まとめ（授業の問題）。問題はこの場で作る ----
 const PACK_P = 10, PACK_MIX = 10, PACK_MAX = 20;   // 1ページの練習の数／まぜた練習の数／番号の上限
 const PACK_N = [5, 10, 20, 30];   // 1ステップの練習の数（えらべる数）
@@ -2712,7 +2885,7 @@ function packHead(t, no, n) {
 /** 「x＝−3」のような短い式が、行の途中で切れないようにする */
 function packText(t) { return fmt(t).replace(/[a-zA-Z]＝−?\d+(?![\d/])/g, m => '<span class="nw">' + m + '</span>').replace(/(（　[ア-カ]　）|[^\s<>]{1,4})…[①②③]|（　[ア-カ]　）/g, m => '<span class="nw">' + m + '</span>'); }
 function packGrid(list, from) {
-  return '<div class="rgrid">' + list.map((x, j) => `<div><div>${x.fig ? '<div class="pf' + (x.draw || x.blanks || x.mv ? ' big' : '') + '">' + x.fig + '</div>' : ''}<span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div>${x.draw ? '' : x.blanks ? '<div class="ansline pk-bl' + (x.q ? ' pk-l1' : '') + '">' + [...'アイウエオカ'].slice(0, x.blanks).map(c => '<span>' + c + '<i></i></span>').join('') + '</div>' : '<div class="ansline">答え<span class="box"></span></div>'}</div>`).join('') + '</div>';
+  return '<div class="rgrid">' + list.map((x, j) => `<div><div>${x.fig ? '<div class="pf' + (x.draw || x.blanks || x.mv ? ' big' : '') + '">' + x.fig + '</div>' : ''}<span class="no">(${from + j + 1})</span> ${packText(x.text)}${x.i ? '<div class="i">' + esc(x.i) + '</div>' : ''}</div>${x.draw ? '' : x.blanks ? '<div class="ansline pk-bl' + (x.q ? ' pk-l1' : '') + '">' + [...'アイウエオカ'].slice(0, x.blanks).map(c => '<span>' + c + '<i></i></span>').join('') + '</div>' : '<div class="ansline' + (/^[A-Z].*[a-z]{2}.*[.?]$/.test(x.ans) ? ' pk-w' : '') + '">答え<span class="box"></span></div>'}</div>`).join('') + '</div>';
 }
 function packStudent(d, on) {
   let h = '';
@@ -2876,7 +3049,7 @@ async function showWeak() {
 (function () {
   document.title = APP_TITLE;
   const c = load('jg_code');
-  if (c) login(c); else navBase(() => showLogin());
+  if (c) login(c, true); else navBase(() => showLogin());
 })();
 </script>
 </body>
