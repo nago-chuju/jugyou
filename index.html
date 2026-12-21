@@ -115,6 +115,8 @@
   .rgrid > div { min-height: 118px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 17px; break-inside: avoid; }
   .rkey { margin-top: 6px; line-height: 1.9; }
   .step-pg .rgrid > div { min-height: 64px; }
+  .zu { break-inside: avoid; margin-top: 10px; } .zu svg { display: block; width: 540px; max-width: 100%; height: auto; margin: 2px auto; } .z3 .zu svg { width: 430px; } .zu-t { font-weight: bold; font-size: 16px; border-left: 6px solid #15803d; padding-left: 8px; } .zu-n { font-size: 14.5px; line-height: 1.7; } .zu-b { white-space: nowrap; } .zu-a { color: #dc2626; }
+  .zu-l { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; font-size: 14px; } .zu-l span { flex: 0 1 148px; display: flex; align-items: flex-end; gap: 4px; } .zu-l i { flex: 1; border-bottom: 1px solid var(--ink); height: 22px; }
   .pk { break-before: page; } .pk:first-child { break-before: auto; }
   @media screen { .pk + .pk { margin-top: 34px; } }
   .pk-h { display: flex; align-items: flex-end; gap: 12px; border-bottom: 2.5px solid var(--ink); padding-bottom: 5px; margin-bottom: 8px; }
@@ -298,6 +300,7 @@
   #proj .pj-abox .bx { display: inline-block; min-width: 3.2em; min-height: 1.5em; border: 4px solid #374151; border-radius: 6px; padding: 0 .4em; line-height: 1.5; }
   #proj .pj-abox .bx.wide { min-width: 10em; }
   #proj .pj-abox .bx.on { color: #dc2626; font-weight: bold; border-color: #dc2626; }
+  #proj .pj-zu .zt { font-weight: bold; color: #0C447C; } #proj .pj-zu svg { display: block; width: 100%; height: 60vh; } #proj .pj-zu .zn { font-size: .85em; }
   #proj .pj-rui .rh { font-weight: bold; color: #0C447C; margin-bottom: .2em; }
   #proj .sn { display: inline-block; background: #15803d; color: #fff; border-radius: 10px; padding: 0 .45em; margin-right: .4em; font-size: .85em; }
   #proj .pj-step .sh { font-weight: bold; color: #0C447C; font-size: 1.15em; margin-bottom: .3em; }
@@ -1720,6 +1723,7 @@ async function openProj(step) {
   const slides = [{ k: 'title' }];
   const sts = step ? STEPS[d.print.unit] || [] : [];
   if ((p.board || []).length && !sts.length) slides.push({ k: 'board' });   // ステップ授業では、ポイントは各ステップで出す
+  (ZU[d.print.unit] || []).forEach((z, i) => slides.push({ k: 'zu', z: z, i: i }));   // 図でわかる
   if (sts.length) {
     // ステップ授業：ステップごとに「解説（例題）→ 練習5問」。最後に、授業の問題（いろいろな解き方がまざった問題）でまとめ
     sts.forEach((st, i) => { slides.push({ k: 'st', i: i, st: st }); slides.push({ k: 'sp', i: i, st: st, items: stepSet(d.print.unit, i), n: STEP_N }); });
@@ -1739,6 +1743,7 @@ function projSlideHtml(s) {
     ${d.point ? `<div class="pt" style="margin-top:.6em;color:#0C447C">${d.print.grade === "中3" ? "入試では" : "ポイント"}：${fmt(d.point)}</div>` : ''}</div>`;
   if (s.k === 'board') return `<div style="margin:auto;width:100%"><div style="font-weight:bold;color:#0C447C;margin-bottom:.3em">今日の大事なところ</div>
     <div class="pj-board">${p.board.map(l => `<div>${fmt(l)}</div>`).join('')}</div></div>`;
+  if (s.k === 'zu') { const m = zuMake(s.z, PJ.show); return `<div class="pj-main pj-zu"><div class="zt">${esc(s.z.t)}</div>${m.svg}${m.notes.map(t => `<div class="zn">・${t}</div>`).join('')}</div>`; }
   if (s.k === 'end') return `<div class="pj-big"><h1>今日のまとめ</h1>
     ${p.point ? `<div class="pt">${fmt(p.point)}</div>` : ''}
     ${d.homework.length ? `<div class="pt" style="margin-top:.8em;color:#0C447C">宿題：宿題プリント（${d.homework.length}問）</div>` : ''}</div>`;
@@ -1883,12 +1888,12 @@ function projRender() {
   if (isT && PJ.show) PJ.tm.run = false;
   const tm = isT ? `<span class="pj-tm"><span id="pjt" class="t">${projTimeText()}</span>
       <button id="pjts" title="スタート／ストップ（T キー）">${PJ.tm.run ? '⏸' : '▶'}</button><button id="pjtm" title="30秒へらす">−30秒</button><button id="pjtp" title="30秒ふやす">＋30秒</button><button id="pjtr" title="はじめの時間にもどす">↺</button></span>` : '';
-  $app.innerHTML = `<div id="proj"><div class="pj-head"><span class="pj-u">${esc(d.print.unit)}</span><span class="pj-no">${isS ? 'ステップ' + circ(s.i + 1) + '　解説' : isP ? 'ステップ' + circ(s.i + 1) + '　練習' : s.k === 'mix' ? 'まとめの問題' : isR ? circ(s.no) + ' の類題' : isQ ? '問題 ' + s.no + ' ／ ' + nq : s.k === 'title' ? 'はじめに' : s.k === 'board' ? '板書' : 'まとめ'}</span>${tm}</div>
+  $app.innerHTML = `<div id="proj"><div class="pj-head"><span class="pj-u">${esc(d.print.unit)}</span><span class="pj-no">${isS ? 'ステップ' + circ(s.i + 1) + '　解説' : isP ? 'ステップ' + circ(s.i + 1) + '　練習' : s.k === 'mix' ? 'まとめの問題' : isR ? circ(s.no) + ' の類題' : isQ ? '問題 ' + s.no + ' ／ ' + nq : s.k === 'title' ? 'はじめに' : s.k === 'board' ? '板書' : s.k === 'zu' ? '図でわかる ' + (s.i + 1) : 'まとめ'}</span>${tm}</div>
     <div class="pj-body">${projSlideHtml(s)}</div>
     <div class="pj-foot"><button id="pjx">✕ 終わる</button><button id="pjfs">⛶ 全画面</button><span class="pj-hint">← → で前後　H でヒント　スペースで答え${isQ && lisOf(s.q) ? '　L で音声' : ''}</span><span class="sp"></span>
       <button id="pjp"${PJ.cur ? '' : ' disabled'}>‹ 前</button>
       ${isQ && !PJ.show && projHints(s.q).length ? `<button id="pjh" class="pj-hb">${projHintLabel(s.q)}</button>` : ''}
-      ${isQ || isS ? `<button id="pja" class="pj-show${PJ.show ? ' on' : ''}">${PJ.show ? '答えをかくす' : '答えを見せる'}</button>` : ''}
+      ${isQ || isS || s.k === 'zu' ? `<button id="pja" class="pj-show${PJ.show ? ' on' : ''}">${PJ.show ? '答えをかくす' : '答えを見せる'}</button>` : ''}
       ${isP && s.n < s.items.length ? `<button id="pjm" class="pj-hb" title="早く終わった人・もっと練習したいとき">＋${s.items.length - s.n}問</button>` : ''}
       ${isP ? `<button id="pja" class="pj-show${PJ.show >= s.n ? ' on' : ''}">${PJ.show >= s.n ? '答えをかくす' : '答えを1つ出す（' + ((PJ.show || 0) + 1) + '／' + s.n + '）'}</button>` : ''}
       ${isR ? `<button id="pja" class="pj-show${PJ.show >= s.items.length ? ' on' : ''}">${PJ.show >= s.items.length ? '答えをかくす' : '答えを1つ出す（' + ((PJ.show || 0) + 1) + '／' + s.items.length + '）'}</button>` : ''}
@@ -1920,7 +1925,7 @@ function projTimeFor() { return PROJ_SEC; }
 /** 答え：ふつうの問題は出す／かくす。類題は押すたびに1問ずつ出し、全部出たら次の1回でかくす */
 function projAnsStep() {
   const s = PJ.slides[PJ.cur];
-  if (s.k === 'q' || s.k === 'st') PJ.show = !PJ.show;
+  if (s.k === 'q' || s.k === 'st' || s.k === 'zu') PJ.show = !PJ.show;
   else if (s.k === 'sp') PJ.show = (PJ.show || 0) >= s.n ? 0 : (PJ.show || 0) + 1;
   else if (s.k === 'rui') PJ.show = (PJ.show || 0) >= s.items.length ? 0 : (PJ.show || 0) + 1;
   else return;
@@ -2048,6 +2053,178 @@ function sharedTexts(qs) {
     lead = l; from = i; return t;
   });
 }
+// ▼図でわかる（理科）。図の中の [[ことば|x|y|字の大きさ]] と、説明の {ことば} が空らん。同じ図の中の同じことばは同じ記号
+const ZU = (() => {
+const n1 = v => Math.round(v * 10) / 10, K = '#1f2937', RD = '#dc2626', BL = '#2563eb', GR = '#15803d', OR = '#c2410c';
+const L = (a, b, c, d, o = {}) => `<line x1="${n1(a)}" y1="${n1(b)}" x2="${n1(c)}" y2="${n1(d)}" stroke="${o.c || K}" stroke-width="${o.w || 1.5}"${o.d ? ' stroke-dasharray="5 4"' : ''}/>`;
+const PO = (p, f = 'none', c = K, w = 1.5) => `<polygon points="${p.map(q => n1(q[0]) + ',' + n1(q[1])).join(' ')}" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const PT = (d, o = {}) => `<path d="${d}" fill="${o.f || 'none'}" stroke="${o.c || K}" stroke-width="${o.w || 1.5}"${o.d ? ' stroke-dasharray="5 4"' : ''}/>`;
+const HD = (x, y, a, c, s = 8) => PO([[x, y], [x - s * Math.cos(a - .42), y - s * Math.sin(a - .42)], [x - s * Math.cos(a + .42), y - s * Math.sin(a + .42)]], c, c, .5);
+const A = (a, b, c, d, o = {}) => { const t = Math.atan2(d - b, c - a), s = o.s || 6 + (o.w || 1.5) * 1.6; return L(a, b, c - Math.cos(t) * s * .7, d - Math.sin(t) * s * .7, o) + HD(c, d, t, o.c || K, s); };
+const MA = (a, b, c, d, o = {}) => { const t = Math.atan2(d - b, c - a); return L(a, b, c, d, o) + HD(a + (c - a) * .58, b + (d - b) * .58, t, o.c || K, 9); };
+const T = (x, y, s, o = {}) => `<text x="${n1(x)}" y="${n1(y)}" font-size="${o.s || 13}" text-anchor="${o.an || 'middle'}"${o.c ? ` fill="${o.c}"` : ''}${o.b ? ' font-weight="700"' : ''}>${s}</text>`;
+const C = (x, y, r, f = 'none', c = K, w = 1.5) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`;
+const E = (x, y, a, b, f = 'none', c = K, w = 1.5) => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${a}" ry="${b}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`;
+const R = (x, y, w, h, f = 'none', c = K, r = 0) => `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" fill="${f}" stroke="${c}" stroke-width="1.5"${r ? ` rx="${r}"` : ''}/>`;
+const Z = (x, y, w, s = 13) => `[[${w}|${n1(x)}|${n1(y)}|${s}]]`;
+const V = (h, ...a) => `<svg viewBox="0 0 440 ${h}">${a.flat(9).join('')}</svg>`;
+const rad = d => d * Math.PI / 180, seq = n => [...Array(n).keys()];
+const wave = (x, y, w, amp, n) => PT('M' + seq(61).map(i => n1(x + w * i / 60) + ' ' + n1(y - amp * Math.sin(2 * Math.PI * n * i / 60))).join('L'), { c: BL, w: 2 });
+let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+const res = (x, y, t, o = {}) => R(x - 18, y - 6, 36, 12, '#fff') + T(x, y + (o.up ? -11 : 21), t);
+const cell = (x, y) => R(x - 5, y - 11, 10, 22, '#fff', '#fff') + L(x - 5, y - 6, x - 5, y + 6, { w: 4 }) + L(x + 5, y - 11, x + 5, y + 11, { w: 2 }) + T(x + 14, y - 6, '＋', { s: 10 });
+
+const Z1 = {};
+{ const o = [220, 180];
+  const arc = PT(`M${n1(220 - 55 * Math.sin(rad(52)))} ${n1(180 - 55 * Math.cos(rad(52)))}A55 55 0 0 1 220 125`, { c: RD }) + PT(`M220 125A55 55 0 0 1 ${n1(220 + 55 * Math.sin(rad(52)))} ${n1(180 - 55 * Math.cos(rad(52)))}`, { c: RD });
+  const sf = (x, a, b, up, tot) => {
+    const r = 72, s = Math.sin(rad(a)), c = Math.cos(rad(a)), s2 = Math.sin(rad(b)), c2 = Math.cos(rad(b));
+    return R(x - 66, 40, 132, 72, '#fff', '#94a3b8') + R(x - 66, 112, 132, 72, '#dbeafe', '#94a3b8') + L(x, 44, x, 180, { d: 1, c: '#64748b' }) +
+      (up ? MA(x - r * .92 * s, 112 + r * .92 * c, x, 112, { c: RD, w: 2.5 }) + (tot ? A(x, 112, x + r * .92 * s, 112 + r * .92 * c, { c: RD, w: 2.5 }) : A(x, 112, x + r * .92 * s2, 112 - r * .92 * c2, { c: RD, w: 2.5 }))
+        : MA(x - r * .92 * s, 112 - r * .92 * c, x, 112, { c: RD, w: 2.5 }) + A(x, 112, x + r * .92 * s2, 112 + r * .92 * c2, { c: RD, w: 2.5 })) + T(x - 50, 58, '空気', { s: 11, c: '#475569' }) + T(x + 52, 178, '水', { s: 11, c: '#475569' }); };
+  Z1['光の性質'] = [
+    { t: '光の反射', s: V(212, L(60, 180, 380, 180, { w: 3 }), seq(20).map(i => L(66 + i * 16, 182, 58 + i * 16, 191, { c: '#94a3b8', w: 1 })), T(400, 185, '鏡'), L(220, 180, 220, 22, { d: 1 }), T(228, 30, '鏡に垂直な線', { an: 'start' }),
+      MA(80, 70.6, ...o, { c: BL, w: 3 }), A(...o, 360, 70.6, { c: BL, w: 3 }), arc, Z(181, 112, '入射角'), Z(259, 112, '反射角'), T(76, 60, 'くる光', { c: BL }), T(366, 60, 'はね返る光', { c: BL })),
+      n: ['この2つの角は、いつも {等しい}', '角は、鏡の面からではなく「鏡に垂直な線」から測る'] },
+    { t: '光が、空気と水の境目を通るとき', s: V(232, T(74, 28, '空気 → 水', { b: 1 }), T(220, 28, '水 → 空気', { b: 1 }), T(366, 28, '水 → 空気（もっとななめ）', { b: 1, s: 11 }), sf(74, 50, 35.2, 0), sf(220, 30, 41.7, 1), sf(366, 60, 0, 1, 1),
+      T(74, 204, '屈折角は入射角より', { s: 12 }), Z(74, 224, '小さい'), T(220, 204, '屈折角は入射角より', { s: 12 }), Z(220, 224, '大きい'), T(366, 204, '空気中に出ない', { s: 12 }), Z(366, 224, '全反射')),
+      n: ['光は、境目で折れ曲がって進む。角は「境目に垂直な線」から測る'] }];
+}
+{ const ob = (x, y, h, c = K, o = {}) => A(x, y, x, y - h, Object.assign({ w: 3, c: c, s: 9 }, o));
+  const mini = (x0, y0, dob, h, ti, w) => { const f = 22, lx = x0 + 104, y = y0 + 54, di = 1 / (1 / f - 1 / dob), m = -di / dob, xi = lx + di, vir = di < 0;
+    let g = R(x0, y0, 208, 116, '#fff', '#cbd5e1', 6) + T(x0 + 8, y0 + 15, ti, { an: 'start', s: 12, b: 1 }) + L(x0 + 8, y, x0 + 200, y, { w: 1 }) + E(lx, y, 5, 32, '#dbeafe', BL) + [-2, -1, 1, 2].map(k => C(lx + k * f, y, Math.abs(k) === 1 ? 2.6 : 1.5, K)).join('');
+    const X = 34, end = (x1, y1, x2, y2, x) => y1 + (y2 - y1) * (x - x1) / (x2 - x1), far = vir ? lx + X : xi;
+    g += L(lx - dob, y - h, lx, y - h, { c: RD, w: 1.2 }) + L(lx, y - h, far, vir ? end(lx, y - h, lx + f, y, far) : y - m * h, { c: RD, w: 1.2 }) + L(lx - dob, y - h, far, vir ? end(lx - dob, y - h, lx, y, far) : y - m * h, { c: BL, w: 1.2 });
+    if (vir) g += L(lx, y - h, xi, y - m * h, { c: RD, w: 1, d: 1 }) + L(lx - dob, y - h, xi, y - m * h, { c: BL, w: 1, d: 1 });
+    g += ob(lx - dob, y, h, K, { w: 2.5 }) + (vir ? A(xi, y, xi, y - m * h, { w: 2.5, c: GR, s: 9, d: 1 }) : A(xi, y, xi, y - m * h, { w: 2.5, c: GR, s: 9 }));
+    return g + w; };
+  Z1['凸レンズ'] = [
+    { t: '像のかき方（2本の線を引く）', s: V(222, L(20, 110, 420, 110), E(220, 110, 10, 78, '#dbeafe', BL), ob(80, 110, 50), T(52, 90, '物体'), A(360, 110, 360, 160, { w: 3, s: 9, c: GR }), T(360, 206, '上下左右が逆', { s: 12 }),
+      PT('M80 60H220L360 160', { c: RD, w: 2 }), PT('M80 60L360 160', { c: BL, w: 2 }), C(150, 110, 3.5, K), C(290, 110, 3.5, K), Z(150, 132, '焦点'), Z(318, 98, '焦点'), Z(360, 184, '実像'), T(150, 40, '① 軸に平行な光', { c: RD }), T(120, 160, '② 中心を通る光', { c: BL }), T(220, 22, '凸レンズ', { s: 12 })),
+      n: ['① 軸に平行な光 → {焦点} を通る　　② 中心を通る光 → {まっすぐ} 進む', '2本の線が交わる所に、像ができる'] },
+    { t: '物体の位置と像の大きさ（・は焦点と、焦点距離の2倍の位置）', s: V(244, mini(6, 2, 66, 16, '① 2倍の位置より遠い', T(60, 110, '像は物体より', { s: 12 }) + Z(130, 111, '小さい')), mini(226, 2, 44, 16, '② ちょうど2倍の位置', T(284, 110, '像は物体と', { s: 12 }) + Z(362, 111, '同じ大きさ')),
+      mini(6, 124, 33, 15, '③ 2倍の位置と焦点の間', T(60, 233, '像は物体より', { s: 12 }) + Z(130, 234, '大きい')), mini(226, 124, 11, 13, '④ 焦点より内側', Z(262, 234, '虚像') + T(357, 233, '同じ向きで大きく見える', { s: 11 }))),
+      n: ['物体を焦点に近づけるほど、実像はレンズから遠い所にできる', '物体がちょうど焦点の上にあるときは、像はできない'] }];
+}
+{ const sc = (x, ti, a, n, c) => R(x, 34, 130, 120, '#f8fafc', '#94a3b8', 6) + L(x + 4, 94, x + 126, 94, { c: '#94a3b8', w: 1 }) + wave(x + 5, 94, 120, a, n) + T(x + 65, 24, ti, { b: 1, c: c });
+  Z1['音の性質'] = [
+    { t: '音の波形（横は時間、たてはゆれの大きさ）', s: V(184, sc(8, 'もとの音', 22, 2), sc(155, '大きい音', 48, 2, RD), sc(302, '高い音', 22, 4, GR), A(170, 94, 170, 47, { c: RD, w: 2 }), T(182, 52, 'ふれはば', { an: 'start', s: 11, c: RD }),
+      T(73, 176, '波の数 2', { s: 12 }), T(220, 176, '波の高さが2倍', { s: 12 }), T(367, 176, '波の数が2倍', { s: 12 })),
+      n: ['音の大きさは {振幅} で決まる　　音の高さは {振動数}（単位 Hz）で決まる', 'モノコードの弦は、短く・細く・強く張るほど、振動する数が {多く} なる'] },
+    { t: '光と音の時間の差で、距離を求める', s: V(200, R(0, 150, 440, 30, '#dcfce7', '#dcfce7'), seq(12).map(i => { const t = rad(i * 30); return L(62 + 10 * Math.cos(t), 58 + 10 * Math.sin(t), 62 + 32 * Math.cos(t), 58 + 32 * Math.sin(t), { c: i % 2 ? RD : OR, w: 3 }); }), T(62, 112, '花火'),
+      C(388, 104, 9, '#fff'), L(388, 113, 388, 136), L(388, 136, 379, 152), L(388, 136, 397, 152), L(388, 120, 376, 128), L(388, 120, 400, 128), A(108, 48, 366, 92, { c: OR, w: 3 }), T(262, 56, '光：一瞬でとどく', { c: OR }), A(108, 80, 366, 108, { c: BL, w: 3 }), T(222, 122, '音：秒速 340 m で、5秒後', { c: BL }),
+      A(220, 166, 66, 166), A(220, 166, 384, 166), R(168, 157, 104, 20, '#fff', '#fff'), T(220, 171, '距離は何 m？')),
+      n: ['光は音よりずっと速いので、光が見えた時を「音が出た時」と考える', '距離 ＝ 音の速さ × 時間 ＝ 340 × 5 ＝ {1700} m'] }];
+}
+{ const sp = (x, e, w) => { const y1 = 30, y2 = 78 + e, n = 8; let p = [[x, 18], [x, y1]]; seq(n * 2).forEach(i => p.push([x + (i % 2 ? -8 : 8), y1 + (y2 - y1) * (i + .5) / (n * 2)])); p.push([x, y2], [x, y2 + 8]); return PT('M' + p.map(q => n1(q[0]) + ' ' + n1(q[1])).join('L')) + seq(w).map(i => R(x - 11, y2 + 8 + i * 13, 22, 12, '#fcd34d')).join(''); };
+  Z1['力のはたらき'] = [
+    { t: 'ばねののびと力（フックの法則）', s: V(226, L(10, 18, 226, 18, { w: 4 }), sp(34, 0, 0), sp(92, 24, 1), sp(150, 48, 2), sp(208, 72, 3), L(20, 86, 230, 86, { d: 1, c: '#94a3b8' }), [[92, 24, '3cm'], [150, 48, '']].map(q => A(q[0] + 19, 86, q[0] + 19, 86 + q[1], { c: RD, w: 2, s: 7 })), A(224, 86, 224, 158, { c: RD, w: 2, s: 7 }), T(114, 102, '3cm', { an: 'start', c: RD, s: 10.5 }), Z(150, 197, '6cm'), T(228, 128, '9cm', { an: 'start', c: RD, s: 11 }), T(34, 218, '0 N', { s: 12 }), T(92, 218, '1 N', { s: 12 }), T(150, 218, '2 N', { s: 12 }), T(208, 220, '3 N', { s: 12 }),
+      A(275, 185, 428, 185), A(275, 185, 275, 28), T(438, 218, '力（N）', { s: 12, an: 'end' }), T(262, 22, 'のび (cm)', { an: 'start', s: 12 }), [1, 2, 3].map(i => L(275 + 42 * i, 185, 275 + 42 * i, 185 - 42 * i, { d: 1, c: '#94a3b8', w: 1 }) + L(275, 185 - 42 * i, 275 + 42 * i, 185 - 42 * i, { d: 1, c: '#94a3b8', w: 1 }) + C(275 + 42 * i, 185 - 42 * i, 3, RD, RD) + T(275 + 42 * i, 200, i, { s: 12 }) + T(265, 189 - 42 * i, i * 3, { s: 12 })), L(275, 185, 411, 49, { c: RD, w: 2.5 })),
+      n: ['ばねののびは、ばねを引く力の大きさに {比例} する（原点を通る直線のグラフ）', '力が2倍、3倍になると、のびも {2} 倍、{3} 倍になる'] },
+    { t: '力の表し方と、つり合い', s: V(206, T(96, 20, '力の3つの要素', { b: 1 }), R(20, 78, 74, 50, '#fef3c7'), C(94, 103, 4.5, RD, RD), A(94, 103, 186, 103, { c: RD, w: 4 }), Z(82, 152, '作用点'), L(92, 138, 94, 109, { w: 1 }), T(101, 88, '長さ＝力の大きさ', { c: RD, s: 12, an: 'start' }), T(166, 128, '矢印の向き', { c: RD, s: 12 }), T(166, 144, '＝力の向き', { c: RD, s: 12 }),
+      L(222, 10, 222, 196, { c: '#cbd5e1' }), T(332, 20, '机の上の本（止まっている）', { b: 1 }), R(286, 92, 92, 28, '#bfdbfe'), T(302, 111, '本'), R(246, 120, 172, 10, '#d6b48a'), L(262, 130, 262, 186, { w: 4 }), L(402, 130, 402, 186, { w: 4 }), C(332, 106, 3.5, GR, GR), A(332, 106, 332, 170, { c: GR, w: 4 }), C(344, 120, 3.5, RD, RD), A(344, 120, 344, 56, { c: RD, w: 4 }), Z(396, 62, '垂直抗力'), Z(301, 164, '重力')),
+      n: ['2力がつり合う条件：大きさが {等しい}・向きが {反対}・{一直線上} にある', '（右の図は、見やすいように2本の矢印を少しずらしてかいてある）'] }];
+}
+{ const poly = (x, y, r, n, st) => { const a = rnd() * 6.3; return PO(seq(n).map(i => { const t = a + i * 2 * Math.PI / n, q = r * (.75 + .35 * rnd()); return [x + q * Math.cos(t), y + q * Math.sin(t)]; }), st); };
+  const col = ['#f8fafc', '#e2e8f0', '#cbd5e1', '#475569', '#f1f5f9', '#fde68a'];
+  const N = 5, gx = 262, gy = 36, w = 26; sd = 11; const G = seq(N + 1).map(j => seq(N + 1).map(i => [gx + i * w + (i % N ? (rnd() - .5) * 15 : 0), gy + j * w + (j % N ? (rnd() - .5) * 15 : 0)]));
+  const big = seq(N).map(j => seq(N).map(i => PO([G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]], col[Math.floor(rnd() * 6)])));
+  sd = 5; const dots = seq(330).map(() => `<circle cx="${n1(50 + rnd() * 126)}" cy="${n1(38 + rnd() * 126)}" r=".9" fill="#475569"/>`), cr = [[78, 66, 17, 6, '#f8fafc'], [142, 80, 20, 5, '#475569'], [92, 122, 21, 6, '#f8fafc'], [150, 136, 14, 5, '#fde68a']].map(q => poly(...q));
+  const sky = y => L(8, y, 432, y, { c: '#94a3b8' });
+  Z1['火山'] = [
+    { t: 'マグマのねばりけと火山の形', s: V(236, PT('M10 118Q74 84 138 118Z', { f: '#6b7280' }), PT('M160 118Q204 96 214 52H228Q238 96 282 118Z', { f: '#9ca3af' }), PT('M306 118H434Q424 112 410 108C416 62 330 62 332 108Q318 112 306 118Z', { f: '#e5e7eb' }), sky(118),
+      PT('M74 100Q70 90 62 88M74 100Q78 90 86 88', { c: RD, w: 3 }), PT('M221 50C212 34 206 30 214 20C222 10 236 16 232 28C230 38 226 40 221 50Z', { f: '#d1d5db', c: '#6b7280' }), PT('M371 74C346 54 340 30 356 20C364 6 394 8 394 22C408 34 396 56 371 74Z', { f: '#d1d5db', c: '#6b7280' }),
+      T(74, 138, 'なだらか', { s: 12 }), T(221, 138, '円すい形', { s: 12 }), T(371, 138, 'もり上がった形', { s: 12 }), L(8, 146, 432, 146, { c: '#cbd5e1', w: 1 }), T(221, 163, 'ねばりけ', { s: 12, b: 1 }), Z(74, 164, '弱い'), Z(371, 164, '強い'), T(221, 186, '噴火のようす', { s: 12, b: 1 }), Z(74, 187, 'おだやか'), Z(371, 187, '激しい'), T(221, 209, '火山灰・岩石の色', { s: 12, b: 1 }), Z(74, 210, '黒っぽい'), Z(371, 210, '白っぽい'),
+      T(74, 230, 'マウナロア', { s: 11, c: '#475569' }), T(221, 230, '例：桜島・富士山', { s: 11, c: '#475569' }), T(371, 230, '雲仙普賢岳・昭和新山', { s: 11, c: '#475569' })),
+      n: ['とけた岩石が流れにくいほど、火口の上にもり上がった形になる'] },
+    { t: '火成岩のつくり', s: V(236, R(48, 36, 130, 130, '#e5e7eb'), dots, cr, big, Z(113, 24, '火山岩'), Z(327, 24, '深成岩'), L(158, 74, 198, 60, { w: 1 }), Z(219, 66, '斑晶', 12), L(120, 158, 198, 134, { w: 1 }), Z(219, 140, '石基', 12), T(113, 186, '地表や地表近くで', { s: 12 }), T(113, 203, '急に冷えた', { s: 12, b: 1 }), T(327, 186, '地下の深い所で', { s: 12 }), T(327, 203, 'ゆっくり冷えた', { s: 12, b: 1 }), T(113, 226, '例：流紋岩・安山岩・玄武岩', { s: 11, c: '#475569' }), T(327, 226, '例：花こう岩・せん緑岩・斑れい岩', { s: 11, c: '#475569' })),
+      n: ['左を {斑状組織}（大きな結晶＋細かい粒）、右を {等粒状組織}（大きさのそろった結晶）という', 'ゆっくり冷えるほど、結晶は {大きく} 育つ'] }];
+}
+{ const X = t => 60 + t * 8, Y = d => 190 - d * .95, sz = (d, seed) => { sd = seed; const tp = d / 8, ts = d / 4, y = Y(d); let p = `M${X(0)} ${n1(y)}H${n1(X(tp))}`; for (let i = 1; X(tp) + i * 3 < X(ts); i++) p += `L${n1(X(tp) + i * 3)} ${n1(y + (i % 2 ? -1 : 1) * (3 + rnd() * 2))}`; for (let i = 0; i < 14 && X(ts) + i * 4 < 424; i++) p += `L${n1(X(ts) + i * 4)} ${n1(y + (i % 2 ? -1 : 1) * (18 - i * .9) * (.8 + rnd() * .2))}`; return PT(p, { w: 1.3 }); };
+  Z1['地震'] = [
+    { t: '地震が起きた場所の名前', s: V(214, PT('M0 70H440V206H0Z', { f: '#f5e9d8', c: '#f5e9d8' }), L(0, 70, 440, 70, { w: 3, c: '#92703c' }), T(34, 62, '地表', { s: 12 }), [16, 30, 44].map(r => C(130, 170, r, 'none', RD, 1.2)), PO(seq(16).map(i => { const r = i % 2 ? 5 : 11, t = rad(i * 22.5); return [130 + r * Math.cos(t), 170 + r * Math.sin(t)]; }), RD, RD), L(130, 158, 130, 70, { d: 1 }), C(130, 70, 5, BL, BL), PO([[340, 70], [340, 48], [354, 34], [368, 48], [368, 70]], '#fff'), T(354, 26, '観測点'), L(142, 166, 352, 72, { w: 2, c: GR }), Z(74, 176, '震源'), Z(130, 52, '震央'), T(270, 142, '地震が起きた所からの距離', { c: GR, an: 'start', s: 12 }), T(122, 112, '深さ', { an: 'end', s: 12 }), T(240, 90, '地表での距離', { s: 12, c: BL }), A(200, 77, 136, 77, { c: BL, w: 1, s: 6 }), A(200, 77, 348, 77, { c: BL, w: 1, s: 6 })),
+      n: ['{震源} … 地震が起きた地下の場所　　{震央} … その真上の地表の点', 'ゆれの大きさ＝{震度}（場所でちがう）　地震の規模＝{マグニチュード}（1つの地震に1つ）'] },
+    { t: '2つのゆれのとどき方と、初期微動継続時間', s: V(226, A(60, 190, 432, 190), A(60, 190, 60, 14), T(436, 220, '時間（秒）', { s: 12, an: 'end' }), T(66, 16, '震源からの距離（km）', { an: 'start', s: 12 }), [0, 10, 20, 30, 40].map(t => L(X(t), 190, X(t), 194) + T(X(t), 206, t, { s: 12 })), [80, 160].map(d => L(56, Y(d), 60, Y(d)) + T(40, Y(d) + 5, d, { s: 12 })), sz(80, 3), sz(160, 9), L(X(0), 190, X(21), Y(168), { c: BL, w: 2.5 }), L(X(0), 190, X(42), Y(168), { c: RD, w: 2.5 }),
+      Z(250, 22, 'P波'), Z(414, 22, 'S波'), A(180, 138, X(10), 138, { c: GR, w: 2, s: 7 }), A(180, 138, X(20), 138, { c: GR, w: 2, s: 7 }), T(180, 153, '10秒', { c: GR, s: 12 }), A(300, 58, X(20), 58, { c: GR, w: 2, s: 7 }), A(300, 58, X(40), 58, { c: GR, w: 2, s: 7 }), Z(300, 77, '20秒')),
+      n: ['小さなゆれ（初期微動）は {P波}、大きなゆれ（主要動）は {S波} がとどくと始まる', '震源からの距離が2倍 → 初期微動継続時間も {2} 倍（比例する）'] }];
+}
+{ const g = (x, y) => C(x, y, 3, K);
+  Z1['電流と電圧'] = [
+    { t: '直列回路と並列回路', s: V(236, T(104, 20, '直列回路（電源 6 V）', { b: 1 }), R(20, 50, 168, 130, 'none'), cell(104, 50), res(62, 180, '2 Ω'), res(146, 180, '4 Ω'), A(150, 50, 172, 50, { c: RD, w: 3 }), T(176, 42, '1 A', { c: RD }), A(188, 100, 188, 124, { c: RD, w: 3 }), Z(160, 118, '1 A', 12), A(20, 126, 20, 102, { c: RD, w: 3 }), T(38, 118, '1 A', { c: RD }), T(62, 166, '2 V', { c: BL }), Z(146, 167, '4 V', 12), T(104, 228, '電圧は、抵抗ごとに分かれる', { s: 12 }),
+      L(218, 10, 218, 230, { c: '#cbd5e1' }), T(330, 20, '並列回路（電源 12 V）', { b: 1 }), PT('M250 180V50H412V180'), PT('M250 118H412M250 180H412'), cell(330, 50), res(330, 118, '4 Ω'), res(330, 180, '12 Ω'), g(250, 118), g(412, 118), A(368, 50, 392, 50, { c: RD, w: 3 }), Z(384, 40, '4 A', 12), A(400, 118, 376, 118, { c: RD, w: 3 }), T(384, 110, '3 A', { c: RD }), A(400, 180, 376, 180, { c: RD, w: 3 }), T(384, 172, '1 A', { c: RD }), T(330, 104, '12 V', { c: BL }), Z(330, 167, '12 V', 12), T(330, 228, '電流は、道ごとに分かれる', { s: 12 })),
+      n: ['直列：電流は {どこも同じ}、電圧の和 ＝ 電源の電圧', '並列：電圧は {どこも同じ}、電流の和 ＝ 全体の電流'] },
+    { t: 'オームの法則', s: V(226, A(50, 186, 236, 186), A(50, 186, 50, 22), T(222, 216, '電圧（V）', { s: 12 }), T(30, 16, '電流（A）', { an: 'start', s: 12 }), [2, 4, 6].map(v => T(50 + v * 26, 201, v, { s: 12 }) + L(50 + v * 26, 186, 50 + v * 26, 182)), [.2, .4, .6].map(i => T(34, 190 - i * 240, i, { s: 12 }) + L(50, 186 - i * 240, 54, 186 - i * 240)), L(50, 186, 50 + 156, 186 - 144, { c: RD, w: 2.5 }), L(50, 186, 206, 186 - 72, { c: BL, w: 2.5 }), T(212, 40, '10 Ω', { c: RD, an: 'start' }), T(212, 114, '20 Ω', { c: BL, an: 'start' }), L(154, 186, 154, 90, { d: 1, c: '#94a3b8' }), C(154, 90, 3, RD, RD), C(154, 138, 3, BL, BL),
+      PO([[350, 36], [270, 176], [430, 176]], '#f8fafc'), L(310, 106, 390, 106), L(350, 106, 350, 176), T(350, 90, '電圧', { b: 1 }), Z(318, 150, '抵抗'), T(382, 150, '電流', { b: 1 }), T(350, 200, '求めたいものを、指でかくす', { s: 12 })),
+      n: ['電流は電圧に {比例} する。三角形は、上 ＝ 左下 × 右下 と読む', '同じ電圧（4 V）で、20 Ω の電流は 10 Ω の {半分}。Ω が大きいほど、流れにくい'] }];
+  const bx = (x, y, w, a, b, f) => R(x, y, w, 46, f, K, 8) + T(x + w / 2, y + 20, a, { b: 1 }) + T(x + w / 2, y + 38, b, { s: 12 });
+  Z1['電力と熱'] = [
+    { t: '電気の量のつながり', s: V(196, bx(8, 28, 84, '電圧', '100 V', '#dbeafe'), T(106, 56, '×', { s: 18, b: 1 }), bx(120, 28, 84, '電流', '5 A', '#fee2e2'), A(212, 51, 262, 51, { w: 3 }), R(270, 22, 160, 58, '#fef3c7', K, 8), Z(350, 44, '電力'), T(350, 69, '500 W'), A(350, 84, 350, 116, { w: 3 }), T(362, 105, '× 時間', { an: 'start', b: 1 }), R(236, 122, 194, 64, '#dcfce7', K, 8), Z(333, 144, '電力量'), T(333, 164, '× 秒 → 単位は J（ジュール）', { s: 12 }), T(333, 180, '× 時間 → 単位は Wh', { s: 12 }), R(10, 126, 180, 56, '#ffedd5', K, 8), T(100, 148, '電熱線の発熱量も', { s: 12 }), T(100, 168, 'W × 秒 で求める', { b: 1 }), A(234, 154, 194, 154, { w: 3 })),
+      n: ['500 W を10秒使うと 500 × 10 ＝ {5000} J', '500 W を2時間使うと 500 × 2 ＝ {1000} Wh（＝1 kWh）'] },
+    { t: '電熱線で水をあたためる実験（水の量は同じ）', s: V(214, PT('M50 60V176H170V60'), R(51, 82, 118, 93, '#dbeafe', '#dbeafe'), PT('M50 60V176H170V60'), L(84, 36, 84, 140, { w: 2 }), L(132, 36, 132, 140, { w: 2 }), PT('M84 140' + seq(6).map(i => `l4 ${i % 2 ? 16 : -16}l4 ${i % 2 ? -16 : 16}`).join(''), { c: RD, w: 2.5 }), L(156, 20, 156, 150, { w: 5, c: '#94a3b8' }), T(160, 14, '温度計', { s: 12 }), T(108, 28, '電流', { s: 12 }), T(108, 198, '電熱線', { c: RD, s: 12 }), T(68, 100, '水', { s: 12 }),
+      A(240, 180, 428, 180), A(240, 180, 240, 26), T(404, 200, '時間', { s: 12 }), T(222, 20, '水の上昇温度', { an: 'start', s: 12 }), L(240, 180, 390, 50, { c: RD, w: 2.5 }), L(240, 180, 390, 115, { c: BL, w: 2.5 }), T(394, 48, '10 W', { an: 'start', c: RD }), T(394, 118, '5 W', { an: 'start', c: BL }), L(340, 180, 340, 93.3, { d: 1, c: '#94a3b8' }), C(340, 93.3, 3, RD, RD), C(340, 136.7, 3, BL, BL)),
+      n: ['同じ時間なら、電力が2倍 → 上昇温度も {2} 倍（電力に {比例}）', '同じ電力なら、上昇温度は時間にも {比例}'] }];
+}
+{ const ring = (y, a, b) => E(96, y, a, b, 'none', BL, 1.8) + HD(96 + 6, y + b, 0, BL, 9) + HD(96 - 6, y - b, Math.PI, BL, 9);
+  const xs = seq(7).map(i => 150 + i * 23);
+  Z1['電流と磁界'] = [
+    { t: '導線のまわりの磁界と、導線が受ける力', s: V(226, T(100, 20, '① 導線のまわりの磁界', { b: 1 }), ring(130, 72, 26), ring(130, 44, 15), L(96, 198, 96, 145, { w: 5, c: '#9ca3af' }), A(96, 126, 96, 40, { w: 5, c: RD, s: 14 }), L(96, 145, 96, 126, { w: 5, c: '#9ca3af' }), T(108, 56, '電流', { an: 'start', c: RD }), T(150, 178, '磁界', { c: BL }), T(100, 218, 'ねじが進む向き＝電流　回す向き＝磁界', { s: 10.5 }),
+      L(218, 10, 218, 220, { c: '#cbd5e1' }), T(330, 20, '② 磁界の中の導線', { b: 1 }), R(232, 88, 50, 64, '#fca5a5'), T(257, 126, 'N', { b: 1, s: 20 }), R(380, 88, 50, 64, '#bfdbfe'), T(405, 126, 'S', { b: 1, s: 20 }), [98, 142].map(y => A(286, y, 376, y, { c: BL, w: 1.8 })), A(286, 120, 314, 120, { c: BL, w: 1.8 }), A(346, 120, 376, 120, { c: BL, w: 1.8 }), A(331, 108, 331, 50, { c: GR, w: 5, s: 14 }), C(331, 120, 12, '#fff', RD, 2.5), C(331, 120, 3.5, RD, RD), Z(366, 62, '力'), T(331, 172, '電流（紙のうらから手前へ）', { c: RD, s: 12 }), T(331, 190, '磁界（N → S）', { c: BL, s: 12 })),
+      n: ['導線のまわりの磁界は、導線を中心とした {同心円} になる（右ねじの向き）', '電流の向きか、磁界の向きを逆にすると、力の向きも {逆} になる（モーターのしくみ）'] },
+    { t: 'コイルの磁界（電磁石）', s: V(226, xs.map(x => PT(`M${x} 92A9 28 0 0 1 ${x} 148`, { c: '#cbd5e1', w: 3 })), A(110, 120, 330, 120, { c: BL, w: 2.5 }), xs.map(x => PT(`M${x} 92A9 28 0 0 0 ${x} 148`, { c: OR, w: 4 }) + HD(x - 9, 126, Math.PI / 2, OR, 11)), PT(`M150 92V66M288 148V196`, { c: OR, w: 3 }),
+      PT('M322 104C400 60 330 26 220 26C110 26 40 60 118 104', { c: BL, w: 1.8 }), HD(214, 26, Math.PI, BL, 10), PT('M322 136C400 180 330 214 220 214C110 214 40 180 118 136', { c: BL, w: 1.8 }), HD(214, 214, Math.PI, BL, 10), Z(360, 125, 'N極', 15), Z(80, 125, 'S極', 15), T(220, 46, 'コイルの外の磁界', { c: BL, s: 12 }), T(205, 172, '矢印：手前側の電流の向き', { c: OR, s: 12 })),
+      n: ['右手の4本の指を電流の向きに合わせてにぎると、親指の向きが {N極}', '磁界を強くする方法：電流を {大きく} する・巻き数を {ふやす}・{鉄心} を入れる'] }];
+}
+{ const co = (x, ti, dy, nd, w) => { const cy = 118; return T(x, 20, ti, { b: 1, s: 12.5 }) + seq(4).map(i => E(x, cy + i * 10, 30, 9, 'none', OR, 3)).join('') + R(x - 11, dy, 22, 28, '#bfdbfe') + R(x - 11, dy + 28, 22, 28, '#fca5a5') + T(x, dy + 18, 'S', { s: 12 }) + T(x, dy + 47, 'N', { s: 12, b: 1 }) + (nd ? A(x + 34, nd > 0 ? 44 : 84, x + 34, nd > 0 ? 84 : 44, { c: RD, w: 4 }) : '') + PT(`M${x + 30} 148H${x + 48}V186H${x + 20}M${x - 30} 118H${x - 48}V186H${x - 20}`, { c: OR, w: 2 }) + C(x, 186, 20, '#fff') + L(x, 200, x + 13 * nd, nd ? 174 : 170, { c: RD, w: 2.5 }) + T(x, 177, nd ? '' : '', {}) + w; };
+  const ch = (x, y, s, c) => C(x, y, 8, c === '−' ? '#dbeafe' : '#fee2e2', c === '−' ? BL : RD) + T(x, y + 5, c, { b: 1, s: 14 });
+  Z1['電磁誘導と静電気'] = [
+    { t: '電磁誘導（磁石を動かすと電流が流れる）', s: V(232, co(74, 'N極を近づける', 38, 1, T(74, 224, '電流が流れる', { s: 12 })), co(220, 'N極を遠ざける', 38, -1, T(188, 224, '電流は', { s: 12 }) + Z(244, 225, '逆向き')), co(366, '入れたまま止める', 82, 0, T(326, 224, '電流は', { s: 12 }) + Z(390, 225, '流れない'))),
+      n: ['コイルの中の {磁界} が変化したときだけ、電流が流れる。この電流を {誘導電流} という', '電流を大きくする：磁石を {速く} 動かす・強い磁石を使う・巻き数をふやす'] },
+    { t: '静電気が起きるしくみ', s: V(222, T(110, 20, '① こすり合わせると…', { b: 1 }), R(18, 52, 84, 78, '#fff', K, 8), T(60, 46, 'ティッシュ', { s: 12 }), R(132, 44, 36, 100, '#ecfeff', K, 6), T(150, 160, 'ストロー', { s: 12 }), [[38, 72], [38, 98], [62, 116]].map(q => ch(q[0], q[1], 0, '＋')), [[150, 62], [150, 92], [150, 122]].map(q => ch(q[0], q[1], 0, '−')), A(78, 92, 136, 92, { c: BL, w: 3 }), Z(106, 84, '電子', 12), T(60, 186, '出ていって ＋', { s: 12 }), T(150, 186, '入ってきて', { s: 12, an: 'start' }), Z(207, 206, '−', 14), T(150, 206, '電気は', { s: 12, an: 'start' }),
+      L(238, 10, 238, 212, { c: '#cbd5e1' }), T(338, 20, '② 電気の力', { b: 1 }), ch(312, 60, 0, '−'), ch(364, 60, 0, '−'), A(300, 60, 268, 60, { c: RD, w: 3 }), A(376, 60, 408, 60, { c: RD, w: 3 }), T(338, 86, '同じ種類の電気', { s: 12 }), Z(338, 106, 'しりぞけ合う'), ch(290, 150, 0, '＋'), ch(386, 150, 0, '−'), A(302, 150, 332, 150, { c: GR, w: 3 }), A(374, 150, 344, 150, { c: GR, w: 3 }), T(338, 178, 'ちがう種類の電気', { s: 12 }), Z(338, 198, '引き合う')),
+      n: ['{電子} は {−} の電気をもつ。{電子} が流れる向きと、電流の向き（＋極 → −極）は {逆}'] }];
+}
+{ const block = (x, w, h, dn) => { const y = 150 + dn; return R(x - 90, 150, 180, 34, '#fde68a', '#d97706') + R(x - w / 2, 150, w, dn, '#fff', '#fff') + R(x - w / 2, y - h, w, h, '#cbd5e1') + L(x - w / 2, 150, x - w / 2, y, { c: '#d97706' }) + L(x + w / 2, 150, x + w / 2, y, { c: '#d97706' }) + A(x, y - h / 2, x, y - h / 2 + 46, { c: RD, w: 4 }); };
+  const swirl = (x, y, low) => [18, 34, 50].map(r => C(x, y, r, 'none', '#94a3b8', 1.2)).join('') + seq(4).map(i => { const t = rad(45 + i * 90), px = x + 56 * Math.cos(t), py = y - 56 * Math.sin(t), rr = low ? -1 : 1, tn = low ? 1 : -1; let vx = rr * Math.cos(t) + tn * -Math.sin(t) * .8, vy = rr * Math.sin(t) + tn * Math.cos(t) * .8; const m = Math.hypot(vx, vy), s = 34; vx = vx / m * s; vy = vy / m * s; const q = low ? 0 : -.55; return A(px + q * 30 * Math.cos(t), py - q * 30 * Math.sin(t), px + q * 30 * Math.cos(t) + vx, py - q * 30 * Math.sin(t) - vy, { c: low ? BL : RD, w: 3 }); }).join('');
+  const cl = (x, y, k = 1) => PT(`M${x - 26 * k} ${y}a${10 * k} ${10 * k} 0 0 1 ${6 * k} ${-18 * k}a${15 * k} ${15 * k} 0 0 1 ${28 * k} ${-5 * k}a${11 * k} ${11 * k} 0 0 1 ${16 * k} ${23 * k}Z`, { f: '#cbd5e1' });
+  const sy = x => 44, S = (x, k) => C(x, 38, 15, k === '●' ? K : '#fff', K, 2) + (k === '①' ? L(x, 23, x, 53, { w: 2 }) : k === '◎' ? C(x, 38, 8, '#fff', K, 2) : k === '✕' ? L(x - 10.6, 27.4, x + 10.6, 48.6, { w: 2 }) + L(x + 10.6, 27.4, x - 10.6, 48.6, { w: 2 }) : '');
+  const u = Math.SQRT1_2, wx = 352, wy = 62;
+  Z1['気象の観測'] = [
+    { t: '天気図の記号', s: V(106, S(28, ''), S(80, '①'), S(132, '◎'), S(184, '●'), S(236, '✕'), T(28, 82, '快晴'), Z(80, 82, '晴れ'), Z(132, 82, 'くもり'), Z(184, 82, '雨'), T(236, 82, '雪'), L(272, 6, 272, 100, { c: '#cbd5e1' }), L(wx, wy, wx + 58 * u, wy - 58 * u, { w: 2 }), [58, 48, 38].map(d => L(wx + d * u, wy - d * u, wx + d * u + 17, wy - d * u + 3, { w: 2 })), C(wx, wy, 11, '#fff', K, 2), C(wx, wy, 6, '#fff', K, 2), L(302, 48, 302, 24, { w: 1.2 }), HD(302, 20, -Math.PI / 2, K, 7), T(302, 62, '北', { s: 12 }), T(434, 88, '羽根の数＝風力', { s: 12, an: 'end' })),
+      n: ['右の記号：風向 {北東}（線の出ている向き＝風がふいてくる向き）・風力 {3}・天気 {くもり}'] },
+    { t: '圧力（同じ 20 N の物体をスポンジに置く）', s: V(226, block(112, 100, 25, 4), block(330, 25, 100, 17), T(112, 24, '下の面 0.04 m²', { b: 1 }), T(330, 24, '下の面 0.01 m²', { b: 1 }), T(184, 122, '20 N', { c: RD }), T(368, 116, '20 N', { c: RD }), T(66, 208, '20 ÷ 0.04 ＝', { s: 13 }), Z(146, 209, '500 Pa'), T(284, 208, '20 ÷ 0.01 ＝', { s: 13 }), Z(368, 209, '2000 Pa')),
+      n: ['圧力（Pa）＝ 面を垂直におす力（N）÷ {面積}（m²）。下の面がせまいほど、圧力は {大きい}'] },
+    { t: '低気圧と高気圧（北半球）', s: V(236, T(104, 18, '低気圧', { b: 1, c: BL }), swirl(104, 84, 1), T(104, 90, '低', { b: 1, s: 17, c: BL }), T(336, 18, '高気圧', { b: 1, c: RD }), swirl(336, 84, 0), T(336, 90, '高', { b: 1, s: 17, c: RD }), L(220, 10, 220, 230, { c: '#cbd5e1' }), T(104, 160, '左回りにふきこむ', { s: 12 }), T(336, 160, '右回りにふき出す', { s: 12 }), cl(44, 196, .9), A(82, 214, 82, 172, { c: BL, w: 4 }), Z(144, 186, '上昇気流'), Z(144, 212, 'くもりや雨'), C(276, 186, 9, '#fde68a', OR), seq(8).map(i => L(276 + 12 * Math.cos(rad(i * 45)), 186 + 12 * Math.sin(rad(i * 45)), 276 + 17 * Math.cos(rad(i * 45)), 186 + 17 * Math.sin(rad(i * 45)), { c: OR })), A(312, 172, 312, 214, { c: RD, w: 4 }), Z(374, 186, '下降気流'), Z(374, 212, '晴れ')),
+      n: ['等圧線の間隔が {せまい} 所ほど、風が強い'] }];
+  const G = [[0, 4.8], [5, 6.8], [10, 9.4], [15, 12.8], [20, 17.3], [25, 23.1], [30, 30.4]], X = t => 54 + t * 8.4, Y = g => 188 - g * 5;
+  const sm = 'M' + G.map((q, i) => n1(X(q[0])) + ' ' + n1(Y(q[1]))).join('L');
+  Z1['湿度と雲のでき方'] = [
+    { t: '気温と水蒸気の量（30℃で、水蒸気 17.3 g をふくむ空気）', s: V(228, A(54, 188, 338, 188), A(54, 188, 54, 14), T(344, 193, '気温（℃）', { s: 12, an: 'start' }), T(58, 16, '水蒸気量（g/m³）', { an: 'start', s: 12 }), [0, 10, 20, 30].map(t => T(X(t), 204, t, { s: 12 }) + L(X(t), 188, X(t), 184)), [10, 20, 30].map(g => T(40, Y(g) + 4, g, { s: 12 }) + L(54, Y(g), 58, Y(g))), PT(sm, { c: BL, w: 2.5 }), T(222, 62, 'ふくめる最大の量', { c: BL, an: 'end' }), L(X(30), 188, X(30), Y(17.3), { c: GR, w: 7 }), L(X(30), Y(17.3), X(30), Y(30.4), { c: '#94a3b8', d: 1, w: 3 }), T(318, 138, 'ふくんでいる量', { c: GR, an: 'start', s: 12 }), T(318, 154, '17.3 g', { c: GR, an: 'start', s: 12 }), T(318, 76, 'まだふくめる分', { an: 'start', s: 12 }), T(318, 38, '最大 30.4 g', { an: 'start', s: 12, c: BL }), A(X(30) - 6, Y(17.3), X(20) + 5, Y(17.3), { c: RD, w: 2.5 }), T(266, 118, '冷やす', { c: RD, s: 12 }), C(X(20), Y(17.3), 4, RD, RD), L(X(20), Y(17.3), X(20), 188, { d: 1, c: RD }), T(X(20), 222, '20℃＝', { an: 'end', s: 12, c: RD }), Z(X(20) + 22, 223, '露点')),
+      n: ['湿度 ＝ ふくんでいる量 ÷ {飽和水蒸気量} × 100 ＝ 17.3 ÷ 30.4 × 100 ＝ 約 57％', '{露点}（20℃）まで冷えると湿度は {100} ％。さらに冷えると、ふくみきれない分が水滴になる'] },
+    { t: '雲のでき方', s: V(236, R(0, 214, 440, 22, '#d9f99d', '#d9f99d'), T(60, 230, '地上', { s: 12 }), T(60, 20, '上空', { s: 12 }), C(130, 184, 18, '#e0f2fe', BL), C(130, 128, 25, '#e0f2fe', BL), PT('M92 74a18 18 0 0 1 8 -34a24 24 0 0 1 46 -6a19 19 0 0 1 24 40Z', { f: '#e2e8f0' }), seq(9).map(i => C(106 + i % 5 * 12, i < 5 ? 62 : 50, 1.8, BL, BL, 1)), A(130, 164, 130, 154, { c: RD, w: 3, s: 10 }), A(130, 101, 130, 78, { c: RD, w: 4 }), T(120, 189, '', {}), T(64, 134, '空気の', { s: 12 }), T(64, 150, 'かたまり', { s: 12 }),
+      T(196, 190, '① 空気が上昇する', { an: 'start' }), T(196, 158, '② 上空は気圧が', { an: 'start' }), Z(312, 159, '低い'), T(330, 158, '→ 空気が', { an: 'start' }), Z(412, 159, '膨張'), T(196, 126, '③ 空気の温度が', { an: 'start' }), Z(318, 127, '下がる'), T(196, 94, '④ 温度が', { an: 'start' }), Z(276, 95, '露点'), T(298, 94, 'より低くなる', { an: 'start' }), T(196, 62, '⑤ 水蒸気が水滴になり、雲ができる', { an: 'start' })),
+      n: ['①から⑤の順番を、自分のことばで言えるようにする', '地面の近くの空気が冷えて、水滴ができたものが {霧}'] }];
+}
+return Z1;
+})();
+const ZU_K = 'アイウエオカキクケコサシ';
+function zuMake(z, show) {
+  const ws = [], k = w => { let i = ws.indexOf(w); if (i < 0) i = ws.push(w) - 1; return ZU_K[i]; };
+  const svg = z.s.replace(/\[\[(.+?)\|([\d.]+)\|([\d.]+)\|([\d.]+)\]\]/g, (m, w, x, y, s) => {
+    x = +x; y = +y; s = +s; const n = [...w].reduce((a, c) => a + (/[ -~]/.test(c) ? .6 : 1), 0), bw = Math.max(n * s + 10, 30), c = k(w);
+    return '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + (y - s - 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (s + 6) + '" rx="3" fill="#fff" stroke="' + (show ? '#dc2626' : '#1f2937') + '" stroke-width="1.2"/><text x="' + x + '" y="' + y + '" font-size="' + s + '" text-anchor="middle" font-weight="700" fill="' + (show ? '#dc2626' : '#6b7280') + '">' + (show ? w : c) + '</text>';
+  });
+  const notes = z.n.map(t => esc(t).replace(/\{(.+?)\}/g, (m, w) => { const c = k(w); return show ? '<b class="zu-a">' + w + '</b>' : '<span class="zu-b">（ ' + c + ' ）</span>'; }));
+  return { svg: svg, notes: notes, words: ws };
+}
+/** プリントの「図でわかる」のページ。key=true は答えの一覧 */
+function zuPaper(d, key) {
+  const zs = ZU[d.print.unit]; if (!zs || d.print.kind !== '授業') return '';
+  const ms = zs.map(z => zuMake(z, false));
+  if (key) return '<div class="pq"><div><b>「図でわかる」の答え</b></div>' + zs.map((z, i) => '<div class="rkey"><b>図' + (i + 1) + ' ' + esc(z.t) + '</b>　' + ms[i].words.map((w, j) => ZU_K[j] + '：<span class="key">' + esc(w) + '</span>').join('　') + '</div>').join('') + '</div>';
+  return '<div class="rui-pg zu-pg' + (zs.length > 2 ? ' z3' : '') + '"><div class="rui-h"><b>図でわかる：' + esc(d.print.unit) + '</b>（ア、イ…に入ることばを書こう）<span class="rui-nm">名前 <span></span></span></div>' +
+    zs.map((z, i) => '<div class="zu"><div class="zu-t">図' + (i + 1) + '　' + esc(z.t) + '</div>' + ms[i].svg + ms[i].notes.map(t => '<div class="zu-n">・' + t + '</div>').join('') + '<div class="zu-l">' + ms[i].words.map((w, j) => '<span>' + ZU_K[j] + '<i></i></span>').join('') + '</div></div>').join('') + '</div>';
+}
+// ▲図でわかる（理科）
 function paperStudent(d) {
   const texts = sharedTexts(d.questions);
   return head(d, d.print.kind === '授業' ? '' : d.print.kind, `<div>日付 <span></span></div><div>名前 <span></span></div><div>得点 <span style="min-width:70px"></span>／${d.total}点</div>`) +
@@ -2064,7 +2241,7 @@ function paperStudent(d) {
       }
       else ans = `<div class="wbox">${'<div></div>'.repeat(Math.max(2, q.lines || 5))}</div>`;
       return `${xh(d.questions, i)}<div class="pq"><div class="body"><div class="tx"><span class="no">${circ(i + 1)}</span><span class="pts">（${q.points}点）</span> ${fmt(texts[i])}</div>${fig(q.figure)}</div>${ans}</div>`;
-    }).join('') + ruiPaper(d, false);
+    }).join('') + ruiPaper(d, false) + zuPaper(d, false);
 }
 /** 類題のページ（授業プリントだけ）。生徒用は解くらんつき、解答は答えの一覧 */
 function ruiPaper(d, key) {
@@ -2972,7 +3149,7 @@ function paperAnswer(d) {
     const why = q.type === 'choice' ? q.choices.filter(c => c.letter !== q.answer && q.reasons[c.letter]).map(c => `${KANA[c.letter]}を選んだ人：${esc(q.reasons[c.letter])}`).join('　／　') : '';
     return `${xh(d.questions, i)}<div class="pq"><div><span class="no">${circ(i + 1)}</span>答え <span class="key">${fmt(keyText(q))}</span><span class="pts">（${q.points}点）</span></div>
       <div class="exp">${expHtml(q.exp)}</div>${why ? `<div class="why">${why}</div>` : ''}</div>`;
-  }).join('') + ruiPaper(d, true);
+  }).join('') + ruiPaper(d, true) + zuPaper(d, true);
 }
 /**
  * 台本は2段がまえ。1枚目「授業カード」（一言・準備・授業の流れ・紙に書いて見せること・つまずいたら）だけで授業ができるようにし、
@@ -3017,7 +3194,7 @@ function paperTeacher(d) {
     ${d.questions.map((q, i) => `<tr><td>${circ(i + 1)}<br><span class="small">${q.points}点</span></td><td>${esc(q.sub)}<br><span class="lv ${esc(q.level)}">${esc(q.level)}</span>${q.extra ? '<span class="lv xtra">もう一歩</span>' : ''}</td>
       <td>${q.type === 'write' ? expHtml(q.exp) : '<b>' + fmt(keyText(q)) + '</b>'}</td>
       <td>${q.rubric ? fmt(q.rubric) : ''}${q.rubric && q.caution ? '<br>' : ''}${q.caution ? '⚠ ' + fmt(q.caution) : ''}${!q.rubric && !q.caution ? '<span class="small">○か×（部分点なし）</span>' : ''}</td></tr>`).join('')}
-    </table><div class="small" style="margin-top:8px">合計 ${d.total}点。採点は、アプリの単元の画面で、問題ごとの○×ボタンを押すとできます。</div>`;
+    </table><div class="small" style="margin-top:8px">合計 ${d.total}点。採点は、アプリの単元の画面で、問題ごとの○×ボタンを押すとできます。</div>` + zuPaper(d, true);
 }
 
 
